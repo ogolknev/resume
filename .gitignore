@@ -24,3 +24,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# generated for local development
+public/nikita-ogolknev-resume.pdf

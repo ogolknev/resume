@@ -1,96 +1,10 @@
 ---
-const contacts = [
-	{
-		label: 'Email',
-		value: 'ogolknevnv@gmail.com',
-		href: 'mailto:ogolknevnv@gmail.com',
-	},
-	{
-		label: 'Telegram',
-		value: '@ogolknev',
-		href: 'https://t.me/ogolknev',
-	},
-	{
-		label: 'GitHub',
-		value: '@ogolknev',
-		href: 'https://github.com/ogolknev',
-	},
-];
+import resume from '../data/resume.json';
 
+const { profile, contacts, experiences, skillGroups, education, languages } = resume;
+const name = `${profile.firstName} ${profile.lastName}`;
 const assetUrl = (path: string) =>
 	`${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;
-
-const experiences = [
-	{
-		organization: 'Яндекс',
-		role: 'Стажёр-разработчик интерфейсов',
-		period: 'Май 2026 — сентябрь 2026',
-		context: 'Группа скорости интерфейсов Поиска',
-		description:
-			'Работал над инструментами и стабильностью React-интерфейсов в монорепозитории, объединяющем 11 продуктовых проектов и общие библиотеки.',
-		achievements: [
-			'Систематизировал и исправил около 40 классов React-ошибок, преимущественно связанных с SSR и гидратацией.',
-			'Локализовал проблему в React dev-runtime и подготовил исправление для open-source-библиотеки bem-react; изменение прошло ревью и было принято.',
-			'Разработал механизм стабирования изображений в тестах: перед рендерингом он заменяет URL изображений в данных на адреса API стабов.',
-			'Устранил аномально долгое выполнение этапа очистки кэша сборки в preinstall-скрипте: отправка логов не давала Node.js-процессу завершиться и задерживала следующий этап установки зависимостей. Добавил явный таймаут на отправку данных логирования.',
-			'Разработал и внедрил ESLint-правило, предотвращающее небезопасную передачу props в DOM-элементы и попадание служебных атрибутов в HTML.',
-			'Выявил причину ложных ошибок при тестировании: одна из React-библиотек использовалась в production-режиме внутри dev-сборки.',
-		],
-	},
-	{
-		organization: 'LMS-платформа',
-		role: 'Разработчик',
-		period: 'Июнь 2025 — май 2026',
-		context: 'Фриланс-проект',
-		description:
-			'Самостоятельно разработал и развернул LMS-платформу для онлайн-обучения, полностью отвечая за техническую реализацию проекта.',
-		achievements: [
-			'Спроектировал и реализовал интерфейсы курсов и уроков на Vue 3.',
-			'Реализовал авторизацию и управление доступом к контенту.',
-			'Интегрировал приложение с CMS и API на Strapi.',
-			'Упростил структуру проекта и модель данных, перенёс кодовую базу в монорепозиторий.',
-			'Добавил безопасный рендеринг rich text-контента уроков.',
-		],
-	},
-	{
-		organization: 'Фриланс',
-		role: 'Разработчик автоматизаций',
-		period: 'Июль 2024 — май 2026',
-		context: 'Отдельные заказы',
-		description: 'Выполнял коммерческие задачи для продавцов на маркетплейсах.',
-		achievements: [
-			'Разрабатывал на Google Apps Script интеграции для загрузки отчётов маркетплейсов в Google Sheets.',
-			'Автоматизировал обработку и обновление данных, сокращая ручную работу с отчётностью.',
-		],
-	},
-];
-
-const skillGroups = [
-	{
-		id: 'frontend',
-		title: 'Frontend',
-		skills: [
-			'TypeScript',
-			'JavaScript',
-			'React',
-			'Vue 3',
-			'Pinia',
-			'HTML',
-			'CSS',
-			'Tailwind CSS',
-		],
-	},
-	{
-		id: 'infrastructure',
-		title: 'Инфраструктура и качество',
-		skills: ['SSR', 'Гидратация', 'ESLint', 'Vite', 'Webpack', 'Git'],
-	},
-	{
-		id: 'backend',
-		title: 'Backend и интеграции',
-		skills: ['Node.js', 'REST API', 'Strapi', 'PostgreSQL', 'Google Apps Script'],
-	},
-];
 ---
 
 <!doctype html>
@@ -100,7 +14,7 @@ const skillGroups = [
 		<meta name="viewport" content="width=device-width" />
 		<meta
 			name="description"
-			content="Резюме frontend-разработчика Никиты Оголкнева"
+			content={`${name} | ${profile.role}`}
 		/>
 		<script is:inline>
 			(() => {
@@ -123,7 +37,7 @@ const skillGroups = [
 		</script>
 		<link rel="icon" type="image/svg+xml" href={assetUrl('favicon.svg?v=3')} />
 		<link rel="icon" href={assetUrl('favicon.ico?v=3')} sizes="32x32" />
-		<title>Никита Оголкнев — Frontend-разработчик</title>
+		<title>{name} | {profile.role}</title>
 	</head>
 	<body>
 		<button
@@ -146,8 +60,8 @@ const skillGroups = [
 				<div class="portrait">
 					<div class="portrait__frame">
 						<img
-							src={assetUrl('avatar.jpg')}
-							alt="Никита Оголкнев"
+							src={assetUrl(profile.avatar)}
+							alt={name}
 							width="1086"
 							height="1448"
 						/>
@@ -157,12 +71,12 @@ const skillGroups = [
 				<div class="intro__content">
 					<p class="intro__label">
 						<span>Резюме</span>
-						<span>Frontend</span>
+						<span>{profile.specialty}</span>
 					</p>
 
 					<h1 id="intro-title">
-						<span>Никита</span>
-						<strong>Оголкнев</strong>
+						<span>{profile.firstName}</span>
+						<strong>{profile.lastName}</strong>
 					</h1>
 
 					<ul class="contacts" aria-label="Контакты">
@@ -192,18 +106,17 @@ const skillGroups = [
 				<div class="experience__list">
 					{
 						experiences.map(
-							({ organization, role, period, context, description, achievements }) => (
+							({ organization, role, period, context, achievements }) => (
 								<article class="job">
 									<header class="job__header">
 										<div>
 											<h3>{organization}</h3>
 											<p class="job__role">{role}</p>
-											<p class="job__context">{context}</p>
+											{context && <p class="job__context">{context}</p>}
 										</div>
 										<p class="job__period">{period}</p>
 									</header>
 
-									<p class="job__description">{description}</p>
 
 									<ul class="job__achievements">
 										{achievements.map((achievement) => <li>{achievement}</li>)}
@@ -253,22 +166,15 @@ const skillGroups = [
 				<div class="additional__content">
 					<article class="additional__item">
 						<p class="additional__label">Образование</p>
-						<h3 class="additional__name">Воронежский государственный университет</h3>
-						<p class="additional__description">Информатика и вычислительная техника</p>
-						<p class="additional__meta">Неоконченное высшее · 2024</p>
+						<h3 class="additional__name">{education.school}</h3>
+						<p class="additional__description">{education.program}</p>
+						<p class="additional__meta">{education.status}</p>
 					</article>
 
 					<article class="additional__item">
 						<p class="additional__label">Языки</p>
 						<dl class="languages">
-							<div>
-								<dt>Русский</dt>
-								<dd>Родной</dd>
-							</div>
-							<div>
-								<dt>Английский</dt>
-								<dd>Уверенно читаю техническую документацию, базовый разговорный</dd>
-							</div>
+							{languages.map(({ name, level }) => <div><dt>{name}</dt><dd>{level}</dd></div>)}
 						</dl>
 					</article>
 				</div>
@@ -278,7 +184,7 @@ const skillGroups = [
 		<footer class="footer">
 			<div class="footer__identity">
 				<p class="section-label">Контакты</p>
-				<p class="footer__name">Никита Оголкнев</p>
+				<p class="footer__name">{name}</p>
 			</div>
 
 			<div class="footer__content">
