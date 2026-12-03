@@ -8,11 +8,13 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && python3 scripts/build_pdf.py",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "pdf": "python3 scripts/build_pdf.py public/nikita-ogolknev-resume.pdf"
   },
   "dependencies": {
     "astro": "^7.2.4"
-  }
+  },
+  "packageManager": "pnpm@11.25.0"
 }
