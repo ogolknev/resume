@@ -3,6 +3,7 @@ import resume from '../data/resume.json';
 
 const { profile, contacts, experiences, skillGroups, education, languages } = resume;
 const name = `${profile.firstName} ${profile.lastName}`;
+const contactText = (href: string, value: string) => href.startsWith('https://') ? href.slice('https://'.length) : value;
 const assetUrl = (path: string) =>
 	`${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;
 ---
@@ -11,7 +12,7 @@ const assetUrl = (path: string) =>
 <html lang="ru">
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta
 			name="description"
 			content={`${name} | ${profile.role}`}
@@ -61,7 +62,7 @@ const assetUrl = (path: string) =>
 					<div class="portrait__frame">
 						<img
 							src={assetUrl(profile.avatar)}
-							alt={name}
+							alt=""
 							width="1086"
 							height="1448"
 						/>
@@ -71,7 +72,7 @@ const assetUrl = (path: string) =>
 				<div class="intro__content">
 					<p class="intro__label">
 						<span>Резюме</span>
-						<span>{profile.specialty}</span>
+						<span>{profile.role}</span>
 					</p>
 
 					<h1 id="intro-title">
@@ -84,13 +85,16 @@ const assetUrl = (path: string) =>
 							contacts.map(({ label, value, href }) => (
 								<li>
 									<span>{label}</span>
-									<a href={href} target={href.startsWith('http') ? '_blank' : undefined}>
-										{value}
+									<a href={href}>
+										{contactText(href, value)}
 									</a>
 								</li>
 							))
 						}
 					</ul>
+					<a class="print-button intro__pdf" href={assetUrl('nikita-ogolknev-resume.pdf')} download>
+						Скачать PDF
+					</a>
 				</div>
 			</section>
 
@@ -116,7 +120,6 @@ const assetUrl = (path: string) =>
 										</div>
 										<p class="job__period">{period}</p>
 									</header>
-
 
 									<ul class="job__achievements">
 										{achievements.map((achievement) => <li>{achievement}</li>)}
@@ -153,30 +156,23 @@ const assetUrl = (path: string) =>
 			<section class="additional" aria-labelledby="additional-title">
 				<header class="additional__header">
 					<p class="section-label">Дополнительно</p>
-					<h2
-						class="additional__title"
-						id="additional-title"
-						aria-label="Образование и языки"
-					>
-						<span>Образование</span>
-						<strong>и языки</strong>
-					</h2>
+					<h2 class="additional__title" id="additional-title">О себе</h2>
 				</header>
 
 				<div class="additional__content">
-					<article class="additional__item">
-						<p class="additional__label">Образование</p>
-						<h3 class="additional__name">{education.school}</h3>
+					<section class="additional__item" aria-labelledby="education-title">
+						<h3 class="additional__label" id="education-title">Образование</h3>
+						<p class="additional__name">{education.school}</p>
 						<p class="additional__description">{education.program}</p>
 						<p class="additional__meta">{education.status}</p>
-					</article>
+					</section>
 
-					<article class="additional__item">
-						<p class="additional__label">Языки</p>
+					<section class="additional__item" aria-labelledby="languages-title">
+						<h3 class="additional__label" id="languages-title">Языки</h3>
 						<dl class="languages">
 							{languages.map(({ name, level }) => <div><dt>{name}</dt><dd>{level}</dd></div>)}
 						</dl>
-					</article>
+					</section>
 				</div>
 			</section>
 		</main>
@@ -193,8 +189,8 @@ const assetUrl = (path: string) =>
 						contacts.map(({ label, value, href }) => (
 							<li>
 								<span>{label}</span>
-								<a href={href} target={href.startsWith('http') ? '_blank' : undefined}>
-									{value}
+								<a href={href}>
+									{contactText(href, value)}
 								</a>
 							</li>
 						))
@@ -290,7 +286,7 @@ const assetUrl = (path: string) =>
 		--color-text: #f2f2f2;
 		--color-muted: #a3a3a3;
 		--color-border: #333;
-		--color-accent: #8b5cf6;
+		--color-accent: #a78bfa;
 		--theme-toggle-color: #f2f2f2;
 		--theme-toggle-border: #333;
 		--theme-toggle-hover-background: #f2f2f2;
@@ -307,7 +303,7 @@ const assetUrl = (path: string) =>
 
 	body {
 		margin: 0;
-		min-width: 320px;
+		min-width: 0;
 		min-height: 100vh;
 	}
 
@@ -378,7 +374,7 @@ const assetUrl = (path: string) =>
 
 	.intro {
 		display: grid;
-		grid-template-columns: minmax(16rem, 0.78fr) minmax(24rem, 1.22fr);
+		grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
 		gap: clamp(2.5rem, 7vw, 7.5rem);
 		align-items: center;
 		align-content: center;
@@ -422,12 +418,16 @@ const assetUrl = (path: string) =>
 	.intro__content {
 		display: flex;
 		flex-direction: column;
+		min-width: 0;
+		container-type: inline-size;
 	}
 
 	.intro__label {
 		display: flex;
 		justify-content: space-between;
-		margin: 0 0 clamp(2.5rem, 7vw, 5.5rem);
+		flex-wrap: wrap;
+		gap: 0.4rem 1rem;
+		margin: 0 0 clamp(1.5rem, 4vw, 4rem);
 		padding-bottom: 0.7rem;
 		border-bottom: 1px solid var(--color-border);
 		color: var(--color-muted);
@@ -439,10 +439,10 @@ const assetUrl = (path: string) =>
 
 	h1 {
 		margin: 0;
-		font-size: clamp(3.75rem, 8vw, 7.25rem);
+		font-size: clamp(2rem, min(8vw, 18cqi), 7.25rem);
 		font-weight: 400;
 		letter-spacing: -0.075em;
-		line-height: 0.8;
+		line-height: 0.9;
 	}
 
 	h1 span,
@@ -458,7 +458,7 @@ const assetUrl = (path: string) =>
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 1rem;
-		margin: clamp(2.5rem, 5vw, 4.5rem) 0 0;
+		margin: clamp(1.5rem, 3vw, 3rem) 0 0;
 		padding: 1rem 0 0;
 		border-top: 1px solid var(--color-border);
 		list-style: none;
@@ -480,12 +480,10 @@ const assetUrl = (path: string) =>
 	}
 
 	.contacts a {
-		overflow: hidden;
+		overflow-wrap: anywhere;
 		color: inherit;
 		font-size: 0.9rem;
 		text-decoration: none;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 		transition: color 160ms ease;
 	}
 
@@ -599,7 +597,7 @@ const assetUrl = (path: string) =>
 
 	.job__period {
 		padding-top: 0.25rem;
-		white-space: nowrap;
+		max-width: 15rem;
 	}
 
 	.job__description {
@@ -715,6 +713,10 @@ const assetUrl = (path: string) =>
 	}
 
 	.additional__name {
+		margin: 0;
+		font-weight: 700;
+		letter-spacing: -0.035em;
+		overflow-wrap: anywhere;
 		font-size: clamp(1.45rem, 2.4vw, 2rem);
 		line-height: 1.1;
 	}
@@ -801,12 +803,10 @@ const assetUrl = (path: string) =>
 	}
 
 	.footer__contacts a {
-		overflow: hidden;
+		overflow-wrap: anywhere;
 		color: inherit;
 		font-size: 0.9rem;
 		text-decoration: none;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 		transition: color 160ms ease;
 	}
 
@@ -837,32 +837,39 @@ const assetUrl = (path: string) =>
 
 	.print-button:hover,
 	.print-button:focus-visible {
-		color: var(--color-background);
-		background: var(--color-accent);
+		color: #fff;
+		background: #6d28d9;
 	}
 
-	@media (max-width: 760px) {
+	.intro__pdf {
+		align-self: flex-start;
+		margin-top: 1.25rem;
+	}
+
+	@media (max-width: 880px) {
 		.intro {
-			grid-template-columns: 1fr;
-			gap: 3rem;
-			padding-top: 4.75rem;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.75rem;
+			min-height: auto;
+			padding-block: 4.75rem 3rem;
 		}
 
 		.portrait {
-			width: min(82vw, 24rem);
+			width: min(52vw, 13rem, calc(100% - 1rem));
 		}
 
 		.intro__label {
-			margin-bottom: 3rem;
+			margin-bottom: 1.25rem;
 		}
 
 		h1 {
-			font-size: clamp(3.5rem, 18vw, 6.5rem);
+			font-size: clamp(2rem, 18cqi, 6.5rem);
 		}
 
 		.contacts {
-			grid-template-columns: 1fr;
-			gap: 1.25rem;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.75rem 1.25rem;
 		}
 
 		.experience,
@@ -870,7 +877,7 @@ const assetUrl = (path: string) =>
 		.additional,
 		.footer {
 			grid-template-columns: 1fr;
-			gap: 4rem;
+			gap: 2rem;
 		}
 
 		.experience__header,
@@ -880,11 +887,11 @@ const assetUrl = (path: string) =>
 		}
 
 		h2 {
-			font-size: clamp(3.4rem, 17vw, 5.5rem);
+			font-size: clamp(2.5rem, 12vw, 5.5rem);
 		}
 
 		.additional__title {
-			font-size: clamp(2.5rem, 12vw, 4.5rem);
+			font-size: clamp(2.5rem, 10vw, 4.5rem);
 		}
 
 		.job__header {
@@ -898,7 +905,16 @@ const assetUrl = (path: string) =>
 
 		.additional__content,
 		.footer__contacts {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.theme-toggle,
+		.contacts a,
+		.footer__contacts a,
+		.print-button {
+			transition: none;
 		}
 	}
 
@@ -908,7 +924,7 @@ const assetUrl = (path: string) =>
 			--color-text: #f2f2f2;
 			--color-muted: #a3a3a3;
 			--color-border: #333;
-			--color-accent: #8b5cf6;
+			--color-accent: #a78bfa;
 			--theme-toggle-color: #f2f2f2;
 			--theme-toggle-border: #333;
 			--theme-toggle-hover-background: #f2f2f2;
