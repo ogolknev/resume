@@ -484,12 +484,12 @@ const assetUrl = (path: string) =>
 		color: inherit;
 		font-size: 0.9rem;
 		text-decoration: none;
-		transition: color 160ms ease;
 	}
 
 	.contacts a:hover,
 	.contacts a:focus-visible {
 		color: var(--color-accent);
+		text-decoration: underline;
 	}
 
 	.experience,
@@ -807,12 +807,12 @@ const assetUrl = (path: string) =>
 		color: inherit;
 		font-size: 0.9rem;
 		text-decoration: none;
-		transition: color 160ms ease;
 	}
 
 	.footer__contacts a:hover,
 	.footer__contacts a:focus-visible {
 		color: var(--color-accent);
+		text-decoration: underline;
 	}
 
 	.print-button {
@@ -821,8 +821,8 @@ const assetUrl = (path: string) =>
 		padding: 0.8rem 1rem;
 		border: 1px solid var(--color-accent);
 		border-radius: 0;
-		color: var(--color-text);
-		background: transparent;
+		color: #fff;
+		background: #6d28d9;
 		font: inherit;
 		font-size: 0.8rem;
 		font-weight: 700;
@@ -830,15 +830,15 @@ const assetUrl = (path: string) =>
 		text-decoration: none;
 		text-transform: uppercase;
 		cursor: pointer;
-		transition:
-			color 160ms ease,
-			background 160ms ease;
 	}
 
-	.print-button:hover,
+	.print-button:hover {
+		background: #5b21b6;
+	}
+
 	.print-button:focus-visible {
-		color: #fff;
-		background: #6d28d9;
+		outline: 2px solid var(--color-accent);
+		outline-offset: 3px;
 	}
 
 	.intro__pdf {
@@ -910,10 +910,7 @@ const assetUrl = (path: string) =>
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.theme-toggle,
-		.contacts a,
-		.footer__contacts a,
-		.print-button {
+		.theme-toggle {
 			transition: none;
 		}
 	}
