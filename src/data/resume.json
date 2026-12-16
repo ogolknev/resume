@@ -59,17 +59,11 @@
   "tracks": [
     {
       "id": "react",
-      "label": "React",
       "specialty": "React и TypeScript",
-      "versions": {
-        "brief": {
-          "path": "",
-          "pdf": "nikita-ogolknev-react-brief.pdf"
-        },
-        "full": {
-          "path": "full/",
-          "pdf": "nikita-ogolknev-react.pdf"
-        }
+      "path": "",
+      "pdf": {
+        "brief": "nikita-ogolknev-react-brief.pdf",
+        "full": "nikita-ogolknev-react.pdf"
       },
       "project": {
         "title": "**Чат для Telegram** · React, TypeScript, Zustand   ·   [Демо без аккаунта](chat)   ·   [Код на GitHub](chatRepo)",
@@ -180,17 +174,11 @@
     },
     {
       "id": "performance",
-      "label": "Производительность",
       "specialty": "Производительность и инфраструктура",
-      "versions": {
-        "brief": {
-          "path": "performance/",
-          "pdf": "nikita-ogolknev-performance-brief.pdf"
-        },
-        "full": {
-          "path": "performance/full/",
-          "pdf": "nikita-ogolknev-performance.pdf"
-        }
+      "path": "performance/",
+      "pdf": {
+        "brief": "nikita-ogolknev-performance-brief.pdf",
+        "full": "nikita-ogolknev-performance.pdf"
       },
       "skills": [
         {

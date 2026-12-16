@@ -1,4 +1,4 @@
-"""Verify every public route, its navigation and its downloadable résumé."""
+"""Verify the detailed page and both downloadable PDFs for each track."""
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -16,7 +16,6 @@ class Page(HTMLParser):
         super().__init__()
         self.downloads = []
         self.links = []
-        self.current = []
         self.text = []
         self.inside_main = False
         self.feed(path.read_text(encoding="utf-8"))
@@ -30,8 +29,6 @@ class Page(HTMLParser):
             self.links.append(href)
             if "download" in attrs:
                 self.downloads.append((href, attrs["download"]))
-            if attrs.get("aria-current") == "page":
-                self.current.append(href)
 
     def handle_endtag(self, tag):
         if tag in {"p", "h1", "h2", "h3", "h4", "li", "nav", "section"}:
@@ -98,24 +95,35 @@ def check_text(text, track, length, source):
             assert item in text, f"{source}: {item}"
 
 
-def check_version(track, length, version):
-    path = version["path"]
-    page = Page(DIST / path / "index.html")
-    pdf = DIST / version["pdf"]
-    assert page.downloads == [(BASE + pdf.name, pdf.name)] * 2, path
-    assert page.current == [BASE + path] * 2, path
-    for other in DATA["tracks"]:
-        assert BASE + other["versions"][length]["path"] in page.links, path
-    for mode in track["versions"].values():
-        assert BASE + mode["path"] in page.links, path
-    pdf_links = subprocess.check_output(["pdfinfo", "-url", pdf], text=True).split()
+def check_links(links, track, length, source):
     for contact in DATA["contacts"]:
-        assert contact["href"] in page.links and contact["href"] in pdf_links, contact
+        assert contact["href"] in links, source
     for part in content(track, length):
         for key in re.findall(r"\[[^\]]+\]\((\w+)\)", part):
             url = DATA["links"][key]
-            assert url in page.links and url in pdf_links, f"{pdf.name}: missing {url}"
-    check_text("".join(page.text), track, length, BASE + path)
+            assert url in links, f"{source}: missing {url}"
+
+
+def check_page(track):
+    path = track["path"]
+    html = DIST / path / "index.html"
+    page = Page(html)
+    assert page.downloads == [
+        (BASE + filename, filename) for filename in (track["pdf"]["brief"], track["pdf"]["full"])
+    ], path
+    for href in page.links:
+        if href.startswith(BASE):
+            assert href in [url for url, _ in page.downloads], f"Unexpected navigation: {href}"
+    check_text("".join(page.text), track, "full", BASE + path)
+    check_links(page.links, track, "full", BASE + path)
+    assert (DIST / path / "full/index.html").read_bytes() == html.read_bytes(), path
+    print(f"{BASE}{path} and {BASE}{path}full/ → detailed résumé")
+
+
+def check_pdf(track, length, filename):
+    pdf = DIST / filename
+    links = subprocess.check_output(["pdfinfo", "-url", pdf], text=True).split()
+    check_links(links, track, length, filename)
     info = subprocess.check_output(["pdfinfo", pdf], text=True)
     count = 1 if length == "brief" else 2
     assert re.search(rf"(?m)^Pages:\s+{count}$", info), pdf
@@ -123,11 +131,12 @@ def check_version(track, length, version):
     for options in ([], ["-raw"], ["-layout"]):
         parsed = subprocess.check_output(["pdftotext", *options, pdf, "-"], text=True)
         check_text(parsed, track, length, pdf.name)
-    if not path:
+    if track["id"] == "react" and length == "brief":
         assert (DIST / "nikita-ogolknev-resume.pdf").read_bytes() == pdf.read_bytes()
-    print(f"{BASE}{path} → {pdf.name} ({count} A4)")
+    print(f"{filename} ({count} A4)")
 
 
 for track in DATA["tracks"]:
-    for length, version in track["versions"].items():
-        check_version(track, length, version)
+    check_page(track)
+    for length, filename in track["pdf"].items():
+        check_pdf(track, length, filename)

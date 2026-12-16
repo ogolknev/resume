@@ -2,31 +2,26 @@
 import resume from '../data/resume.json';
 import ResumeText from '../components/ResumeText.astro';
 
-type Track = (typeof resume.tracks)[number];
-type Length = keyof Track['versions'];
 interface Props {
-	track: Track;
-	length: Length;
+	track: (typeof resume.tracks)[number];
 }
 
 export function getStaticPaths() {
+	// Keep previously shared /full/ links on the same detailed résumé.
 	return resume.tracks.flatMap((track) =>
-		(['brief', 'full'] as const).map((length) => ({
-			params: { path: track.versions[length].path.replace(/\/$/, '') || undefined },
-			props: { track, length },
+		[track.path, track.path + 'full/'].map((path) => ({
+			params: { path: path.replace(/\/$/, '') || undefined },
+			props: { track },
 		})),
 	);
 }
 
-const { track, length } = Astro.props;
-const { profile, contacts, positions, education, languages, tracks } = resume;
+const { track } = Astro.props;
+const { profile, contacts, positions, education, languages } = resume;
 const name = `${profile.firstName} ${profile.lastName}`;
 const role = `${profile.role} · ${track.specialty}`;
-const lengths = { brief: 'Кратко', full: 'Подробно' };
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;
-const version = track.versions[length];
-const pdfUrl = assetUrl(version.pdf);
-const pageCount = length === 'brief' ? '1 стр.' : '2 стр.';
+const canonical = new URL(assetUrl(track.path), Astro.site);
 const title = `${name} — ${role}`;
 const description = track.intro.replace(/\[([^\]]+)\]\(\w+\)/g, '$1').replace('\n', ' ');
 interface Block {
@@ -35,9 +30,9 @@ interface Block {
 	items: string[];
 }
 const jobs = [
-	{ ...positions.donations, context: track.experience.donations.context, blocks: track.experience.donations[length] },
-	{ ...positions.search, blocks: track.experience.search[length] },
-	{ ...positions.lms, blocks: track.experience.lms[length] },
+	{ ...positions.donations, context: track.experience.donations.context, blocks: track.experience.donations.full },
+	{ ...positions.search, blocks: track.experience.search.full },
+	{ ...positions.lms, blocks: track.experience.lms.full },
 	{ ...positions.freelance, context: '', blocks: [{ items: [positions.freelance.description] }] },
 ];
 ---
@@ -50,9 +45,9 @@ const jobs = [
 		<meta name="description" content={description} />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
-		<meta property="og:url" content={new URL(assetUrl(version.path), Astro.site)} />
+		<meta property="og:url" content={canonical} />
 		<meta property="og:image" content={new URL(assetUrl(profile.avatar), Astro.site)} />
-		<link rel="canonical" href={new URL(assetUrl(version.path), Astro.site)} />
+		<link rel="canonical" href={canonical} />
 		<link rel="icon" type="image/svg+xml" href={assetUrl('favicon.svg?v=3')} />
 		<link rel="icon" href={assetUrl('favicon.ico?v=3')} sizes="32x32" />
 		<title>{title}</title>
@@ -88,7 +83,7 @@ const jobs = [
 			</svg>
 		</button>
 
-		<main>
+		<main id="top">
 			<section class="intro" aria-labelledby="name">
 				<div class="portrait">
 					<div class="portrait__frame">
@@ -113,33 +108,18 @@ const jobs = [
 					</ul>
 
 					<div class="actions">
-						<a class="print-button" href={pdfUrl} download={version.pdf}>Скачать PDF</a>
-						<details class="versions">
-							<summary aria-label={`Выбрать версию резюме. ${track.label}, ${lengths[length]}`}>
-								{track.label} · {pageCount}
-								<svg viewBox="0 0 16 16" aria-hidden="true">
-									<path d="m3 6 5 5 5-5" />
-								</svg>
-							</summary>
-							<div class="versions__options">
-								<nav aria-label="Направление">
-									<span>Направление</span>
-									{tracks.map((item) => (
-										<a href={assetUrl(item.versions[length].path)} aria-current={item.id === track.id ? 'page' : undefined}>
-											{item.label}
-										</a>
-									))}
-								</nav>
-								<nav aria-label="Объём резюме">
-									<span>Объём</span>
-									{(Object.keys(lengths) as Length[]).map((mode) => (
-										<a href={assetUrl(track.versions[mode].path)} aria-current={mode === length ? 'page' : undefined}>
-											{lengths[mode]}
-										</a>
-									))}
-								</nav>
-							</div>
-						</details>
+						<a
+							class="pdf-link"
+							href={assetUrl(track.pdf.brief)}
+							download={track.pdf.brief}
+							aria-label="Скачать краткое резюме в PDF, 1 страница"
+						>PDF · 1 страница</a>
+						<a
+							class="pdf-link pdf-link--full"
+							href={assetUrl(track.pdf.full)}
+							download={track.pdf.full}
+							aria-label="Скачать подробное резюме в PDF, 2 страницы"
+						>PDF · 2 страницы</a>
 					</div>
 				</div>
 			</section>
@@ -202,7 +182,7 @@ const jobs = [
 								</span>
 							))}
 						</p>
-						<p class="job__description"><ResumeText text={track.project[length]} /></p>
+						<p class="job__description"><ResumeText text={track.project.full} /></p>
 					</div>
 				</section>
 			)}
@@ -258,28 +238,10 @@ const jobs = [
 						</li>
 					))}
 				</ul>
-				<a class="print-button" href={pdfUrl} download={version.pdf}>Скачать PDF · {pageCount}</a>
+				<a class="back-to-top" href="#top">К началу ↑</a>
 			</div>
 		</footer>
 		<script>
-			const versions = document.querySelector<HTMLDetailsElement>('.versions');
-			versions?.addEventListener('toggle', () => {
-				if (versions.open) {
-					versions.querySelector('.versions__options')?.scrollIntoView({ block: 'nearest' });
-				}
-			});
-			document.addEventListener('click', (event) => {
-				if (versions?.open && !versions.contains(event.target as Node)) {
-					versions.open = false;
-				}
-			});
-			document.addEventListener('keydown', (event) => {
-				if (event.key === 'Escape' && versions?.open) {
-					versions.open = false;
-					versions.querySelector('summary')?.focus();
-				}
-			});
-
 			const themeStorageKey = 'resume-theme';
 			const themeToggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
 			const systemTheme = matchMedia('(prefers-color-scheme: dark)');
@@ -565,117 +527,48 @@ const jobs = [
 		text-decoration: underline;
 	}
 
-	.print-button {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		white-space: nowrap;
-		padding: 0.8rem 1rem;
-		border: 1px solid var(--color-accent);
-		border-radius: 0;
-		color: #fff;
-		background: #6d28d9;
-		font: inherit;
-		font-size: 0.8rem;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-decoration: none;
-		text-transform: uppercase;
-		cursor: pointer;
-	}
-
-	.print-button:hover {
-		background: #5b21b6;
-	}
-
-	.print-button:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 3px;
-	}
-
 	.actions {
-		position: relative;
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 1.5rem;
+		gap: 0.875rem;
 		margin-top: 1.25rem;
 	}
 
-	.versions summary {
-		display: flex;
+	.pdf-link {
+		display: inline-flex;
+		justify-content: center;
 		align-items: center;
-		gap: 0.5rem;
 		min-height: 2.75rem;
-		color: var(--color-muted);
-		font-size: 0.925rem;
-		cursor: pointer;
-		list-style: none;
-	}
-
-	.versions summary::-webkit-details-marker {
-		display: none;
-	}
-
-	.versions summary:hover,
-	.versions[open] summary {
-		color: var(--color-accent);
-	}
-
-	.versions svg {
-		width: 1rem;
-		height: 1rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.6;
-	}
-
-	.versions[open] svg {
-		transform: rotate(180deg);
-	}
-
-	.versions__options {
-		position: absolute;
-		z-index: 1;
-		top: calc(100% + 1.25rem);
-		left: 0;
-		display: grid;
-		grid-template-columns: minmax(11rem, 1.18fr) 1.85fr;
-		gap: 1rem;
-		width: 100%;
-		padding-top: 1.25rem;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.versions nav {
-		display: grid;
-		justify-items: start;
-	}
-
-	.versions nav span {
-		margin-bottom: 0.5rem;
-		color: var(--color-muted);
-		font-size: 0.7rem;
+		padding: 0.8rem 1rem;
+		border: 1px solid #6d28d9;
+		color: #fff;
+		background: #6d28d9;
+		font-size: 0.8rem;
 		font-weight: 700;
-		letter-spacing: 0.09em;
+		letter-spacing: 0.07em;
+		text-decoration: none;
 		text-transform: uppercase;
 	}
 
-	.versions a {
-		padding-block: 0.75rem;
-		text-decoration: none;
-		color: inherit;
-	}
-
-	.versions [aria-current],
-	.versions a:hover {
+	.pdf-link--full {
+		border-color: var(--color-accent);
 		color: var(--color-accent);
-		text-decoration: underline;
-		text-underline-offset: 0.35em;
+		background: transparent;
 	}
 
-	a:focus-visible,
-	summary:focus-visible {
+	.pdf-link:hover {
+		color: #fff;
+		background: #5b21b6;
+		border-color: #5b21b6;
+	}
+
+	.back-to-top {
+		color: var(--color-accent);
+		font-size: 0.925rem;
+		text-underline-offset: 0.25em;
+	}
+
+	a:focus-visible {
 		outline: 2px solid var(--color-accent);
 		outline-offset: 4px;
 	}
@@ -1008,12 +901,6 @@ const jobs = [
 		}
 	}
 
-	@media screen and (max-width: 880px), screen and (max-height: 850px) {
-		.intro:has(.versions[open]) {
-			margin-bottom: 7.5rem;
-		}
-	}
-
 	@media screen and (max-width: 1120px) {
 		.contacts {
 			display: flex;
@@ -1079,15 +966,6 @@ const jobs = [
 			font-size: 1.025rem;
 			padding-left: 1.25rem;
 		}
-
-		.versions__options {
-			grid-template-columns: 1.75fr 1fr;
-			font-size: 0.92rem;
-		}
-
-		.actions {
-			column-gap: 1rem;
-		}
 	}
 
 	@media screen and (max-width: 520px) {
@@ -1115,7 +993,16 @@ const jobs = [
 		}
 
 		.actions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.625rem;
 			margin-top: 2rem;
+		}
+
+		.pdf-link {
+			padding-inline: 0.25rem;
+			font-size: clamp(0.675rem, 3.2vw, 0.8rem);
+			letter-spacing: 0.045em;
 		}
 
 		.additional__content section:first-child {

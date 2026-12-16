@@ -35,10 +35,10 @@ def build(directory):
     pdfmetrics.registerFontFamily("Body", normal="Body", bold="Bold")
 
     for track in DATA["tracks"]:
-        for length, version in track["versions"].items():
-            path = directory / version["pdf"]
+        for length, filename in track["pdf"].items():
+            path = directory / filename
             Resume(path, track, length).render()
-            if not version["path"]:
+            if track["id"] == "react" and length == "brief":
                 shutil.copyfile(path, directory / "nikita-ogolknev-resume.pdf")
 
 
