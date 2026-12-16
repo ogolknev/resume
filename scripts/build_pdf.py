@@ -1,70 +1,223 @@
-from pathlib import Path
-from xml.sax.saxutils import escape
+"""Build the four downloadable résumés from the same data as Astro."""
 import json
-from reportlab.lib import colors
+import re
+import shutil
+import sys
+from pathlib import Path
+from xml.sax.saxutils import escape, quoteattr
+
+from reportlab.lib.colors import HexColor
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate, Paragraph, KeepTogether
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.platypus import Paragraph
 
-import os
-import sys
+ROOT = Path(__file__).resolve().parents[1]
+DATA = json.loads((ROOT / "src/data/resume.json").read_text(encoding="utf-8"))
+PROFILE = DATA["profile"]
+NAME = f"{PROFILE['firstName']} {PROFILE['lastName']}"
+WIDTH, HEIGHT = A4
+INK = HexColor("#17191c")
+MUTED = HexColor("#414a51")
 
-root = Path(__file__).resolve().parents[1]
-cv = json.loads((root / "src/data/resume.json").read_text(encoding="utf-8"))
-file = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist/nikita-ogolknev-resume.pdf"
-file.parent.mkdir(parents=True, exist_ok=True)
-font_directory = Path(os.getenv("RESUME_FONT_DIR", "/usr/share/fonts/truetype/noto"))
-for variant in ("Regular", "Bold"):
-    pdfmetrics.registerFont(TTFont("Noto" + variant, str(font_directory / f"NotoSans-{variant}.ttf")))
-D='#182334'; G='#334255'; B='#164783'
-def style(n,size,lead,up=0,down=0,bold=False,col=D,indent=0):
-    return ParagraphStyle(n,fontName='NotoBold' if bold else 'NotoRegular',fontSize=size,leading=lead,spaceBefore=up,spaceAfter=down,textColor=colors.HexColor(col),leftIndent=indent,splitLongWords=False)
-name=style('name',24,29,down=1,bold=True)
-role=style('role',13,17,down=6,col=B)
-section=style('section',12,16,up=11,down=4,bold=True,col=B)
-job=style('job',10.8,14,up=6,down=1,bold=True)
-meta=style('meta',9.7,13,down=3,col=G)
-text=style('text',10.1,14,down=2)
-bullet=style('bullet',10.1,14,down=2,indent=10)
-S=[]
-def add(t,st=text): S.append(Paragraph(escape(t),st))
-def link(label,uri): return f'<link href="{escape(uri)}" color="{B}">{escape(label)}</link>'
-def entry(title, dates, lines):
-    items=[Paragraph(escape(title),job), Paragraph(escape(dates),meta)]
-    items += [Paragraph(escape(x),bullet,bulletText='•') for x in lines]
-    S.append(KeepTogether(items))
 
-profile = cv["profile"]
-person = profile["firstName"] + " " + profile["lastName"]
-add(person, name)
-add(profile["role"], role)
+def build(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, font in {
+        "Body": "ptsans/PT_Sans-Web-Regular.ttf",
+        "Bold": "ptsans/PT_Sans-Web-Bold.ttf",
+        "Serif": "ptserif/PT_Serif-Web-Bold.ttf",
+    }.items():
+        pdfmetrics.registerFont(TTFont(name, str(ROOT / "fonts" / font)))
+    pdfmetrics.registerFontFamily("Body", normal="Body", bold="Bold")
 
-def contact_text(contact):
-    href = contact["href"]
-    visible = href.removeprefix("https://").removeprefix("mailto:")
-    return escape(contact["label"]) + ": " + link(visible, href)
+    for track in DATA["tracks"]:
+        for length, version in track["versions"].items():
+            path = directory / version["pdf"]
+            Resume(path, track, length).render()
+            if not version["path"]:
+                shutil.copyfile(path, directory / "nikita-ogolknev-resume.pdf")
 
-S.append(Paragraph("  ·  ".join(map(contact_text, cv["contacts"])), text))
-add("Навыки", section)
-add(", ".join(skill for group in cv["skillGroups"] for skill in group["skills"]))
-add("Опыт работы", section)
-for experience in cv["experiences"]:
-    title = experience["organization"] + " | " + experience["role"]
-    dates = experience["period"]
-    if experience.get("context"):
-        dates += " · " + experience["context"]
-    entry(title, dates, experience["achievements"])
 
-education = cv["education"]
-add("Образование", section)
-add(education["school"] + " | " + education["program"])
-add(education["status"], meta)
-add("Языки", section)
-add(". ".join(item["name"] + ": " + item["level"].replace(item["level"][0], item["level"][0].lower(), 1)
-              for item in cv["languages"]) + ".")
-SimpleDocTemplate(str(file), pagesize=A4, leftMargin=42, rightMargin=42,
-                  topMargin=35, bottomMargin=34, title=person + " | " + profile["role"],
-                  author=person, lang="ru-RU", pageCompression=1,
-                  invariant=1).build(S)
+def link(label, url):
+    return (f'<link href={quoteattr(url)} color="#164F6B">'
+            f'<u width="0.45" color="#6990A3" offset="-1.7">{label}</u></link>')
+
+
+def rich(value):
+    text = escape(value).replace("\n", "<br/>")
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    return re.sub(r"\[([^\]]+)\]\((\w+)\)",
+                  lambda m: link(m[1], DATA["links"][m[2]]), text)
+
+
+class Resume:
+    def __init__(self, path, track, length):
+        self.track = track
+        self.length = length
+        self.brief = length == "brief"
+        self.role = f"{PROFILE['role']} · {track['specialty']}"
+        self.left = 44 if self.brief else 48
+        self.right = WIDTH - self.left
+        self.width = self.right - self.left
+        self.size, self.leading = (12, 16.1) if self.brief else (12.45, 17)
+        if not self.brief and track["id"] == "react":
+            self.leading = 18.5
+        self.y = HEIGHT - (31 if self.brief else 37)
+        self.pdf = Canvas(str(path), pagesize=A4, lang="ru", initialFontName="Body", invariant=1)
+        self.pdf.setAuthor(NAME)
+        self.pdf.setCreator("ReportLab")
+        self.pdf.setTitle(f"{NAME} | {self.role}")
+
+    def render(self):
+        self.header()
+        self.section("Опыт работы", 13 if self.brief else 17)
+        self.job("donations")
+        self.job("search", top=12 if self.brief else 17)
+        if not self.brief:
+            self.end_page(1)
+            self.second_header()
+            self.section("Проекты на фрилансе", 18)
+        self.job("lms", top=12 if self.brief else 0)
+        self.job("freelance", top=11 if self.brief else 21)
+
+        if project := self.track.get("project"):
+            self.section("Проект на React")
+            self.text(rich(project["title"]), gap=3 if self.brief else 7)
+            self.text(rich(project[self.length]))
+        self.skills()
+        self.education()
+        self.end_page(1 if self.brief else 2)
+        self.pdf.save()
+
+    def header(self):
+        self.text(escape(NAME), 24.5 if self.brief else 27, 30 if self.brief else 34,
+                  "Serif", center=True)
+        self.text(escape(self.role), 14.3 if self.brief else 15, 19.5 if self.brief else 22,
+                  "Bold", gap=3, center=True)
+        contacts = [link(escape(c["value"]), c["href"]) for c in DATA["contacts"]]
+        contacts.append(escape(PROFILE["location"]))
+        self.text(" &nbsp;·&nbsp; ".join(contacts), 10.9, 15, color=MUTED, center=True)
+        self.y -= 10 if self.brief else 12
+        self.rule()
+        self.y -= 8 if self.brief else 12
+        self.text(rich(self.track["intro"]), 11.72 if self.brief else 11.55)
+
+    def second_header(self):
+        self.y = HEIGHT - 38
+        self.size, self.leading = 12.6, 18.5
+        self.pair(NAME, self.role, 12.5, 11.75)
+        self.y -= 24
+        self.rule()
+
+    def job(self, key, top=0):
+        self.y -= top
+        job = DATA["positions"][key]
+        details = self.track["experience"].get(key, {})
+        size = 13.35 if self.brief else 14.25
+        self.pair(f"{job['organization']} · {job['role']}", job["period"],
+                  size, 11.4 if self.brief else 11.9)
+        self.y -= size + (4 if self.brief else 6)
+        if context := details.get("context", job.get("context")):
+            self.text(rich(context), 11.3 if self.brief else 11.85,
+                      15.2 if self.brief else 16.8, color=MUTED, gap=4 if self.brief else 7.5)
+        if "description" in job:
+            self.bullet(job["description"])
+            return
+        for index, block in enumerate(details[self.length]):
+            if index:
+                self.y -= 10
+            if "title" in block:
+                self.text(escape(block["title"]), font="Bold", gap=3)
+            if "lead" in block:
+                self.text(rich(block["lead"]), gap=5)
+            for i, item in enumerate(block["items"]):
+                if i:
+                    self.y -= 3.5 if self.brief else 5
+                self.bullet(item)
+
+    def skills(self):
+        self.section("Навыки")
+        for index, group in enumerate(self.track["skills"]):
+            skills = escape(", ".join(group["items"]))
+            if self.track["id"] == "react":
+                if index and not self.brief:
+                    self.y -= 5
+                self.text(skills + ".")
+            elif self.brief:
+                self.pdf.setFillColor(INK)
+                self.pdf.setFont("Bold", 11.65)
+                self.pdf.drawString(self.left, self.y - 11.65, group["title"])
+                self.text(skills, 11.65, gap=1, indent=119)
+            else:
+                if index:
+                    self.y -= 13
+                self.text(escape(group["title"]), font="Bold", gap=2)
+                self.text(skills)
+
+    def education(self):
+        self.section("Образование и языки")
+        info = DATA["education"]
+        school = escape(info["school"])
+        program = escape(f"{info['program']}, {info['status']}")
+        if self.brief:
+            self.text(f"<b>{school}</b> · {program}", gap=3)
+        else:
+            self.text(school, font="Bold", gap=3)
+            self.text(program, gap=10)
+        separator = " " if self.brief else "<br/>"
+        self.text(separator.join(map(escape, DATA["languages"])))
+
+    def text(self, value, size=None, leading=None, font="Body", color=INK, gap=0, indent=0, center=False):
+        style = ParagraphStyle("cv", fontName=font, fontSize=size or self.size,
+                               leading=leading or self.leading, textColor=color,
+                               alignment=TA_CENTER if center else TA_LEFT, splitLongWords=False)
+        block = Paragraph(value, style)
+        _, height = block.wrap(self.width - indent, HEIGHT)
+        self.y -= height
+        block.drawOn(self.pdf, self.left + indent, self.y)
+        self.y -= gap
+
+    def section(self, title, top=None):
+        self.y -= top if top is not None else (12 if self.brief else 24)
+        self.text(title, 14.4 if self.brief else 16, 18.5 if self.brief else 21,
+                  "Serif", gap=6 if self.brief else 11, center=True)
+
+    def pair(self, title, detail, size, detail_size):
+        occupied = (pdfmetrics.stringWidth(title, "Bold", size)
+                    + pdfmetrics.stringWidth(detail, "Body", detail_size))
+        if occupied + 12 > self.width:
+            raise ValueError(f"Heading too wide: {title}")
+        self.pdf.setFillColor(INK)
+        self.pdf.setFont("Bold", size)
+        self.pdf.drawString(self.left, self.y - size, title)
+        self.pdf.setFont("Body", detail_size)
+        self.pdf.setFillColor(MUTED)
+        self.pdf.drawRightString(self.right, self.y - size, detail)
+
+    def bullet(self, value):
+        self.pdf.setFillColor(INK)
+        self.pdf.circle(self.left + 4.4, self.y - self.size * .74,
+                        1.42 if self.brief else 1.65, stroke=0, fill=1)
+        self.text(rich(value), indent=14 if self.brief else 16)
+
+    def rule(self):
+        self.pdf.setStrokeColor(HexColor("#AAB1B5"))
+        self.pdf.setLineWidth(0.65)
+        self.pdf.line(self.left, self.y, self.right, self.y)
+
+    def end_page(self, page):
+        if self.y < (25 if self.brief else 45):
+            raise ValueError(f"{self.role}, {self.length}: content overflows page {page}")
+        if not self.brief:
+            self.pdf.setFillColor(MUTED)
+            self.pdf.setFont("Body", 10.8)
+            self.pdf.drawCentredString(WIDTH / 2, 24, f"{page} / 2")
+        self.pdf.showPage()
+
+
+if __name__ == "__main__":
+    build(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist")

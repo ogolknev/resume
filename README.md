@@ -1,17 +1,30 @@
-# Resume
+# Резюме Никиты Оголкнева
 
-Данные резюме хранятся в `src/data/resume.json`: имя и контакты,
-опыт и достижения, навыки, образование и языки. Это единственный
-источник данных для страницы Astro и PDF; сервер и отдельная база не нужны.
-Дизайн страницы задаётся в `src/pages/index.astro`, дизайн одноколоночного
-PDF — в `scripts/build_pdf.py`.
+| Направление | Кратко, 1 страница | Подробно, 2 страницы |
+| --- | --- | --- |
+| React и TypeScript | [Сайт](https://ogolknev.github.io/resume/) · [PDF](https://ogolknev.github.io/resume/nikita-ogolknev-react-brief.pdf) | [Сайт](https://ogolknev.github.io/resume/full/) · [PDF](https://ogolknev.github.io/resume/nikita-ogolknev-react.pdf) |
+| Производительность и инфраструктура | [Сайт](https://ogolknev.github.io/resume/performance/) · [PDF](https://ogolknev.github.io/resume/nikita-ogolknev-performance-brief.pdf) | [Сайт](https://ogolknev.github.io/resume/performance/full/) · [PDF](https://ogolknev.github.io/resume/nikita-ogolknev-performance.pdf) |
+
+Каждая версия открывается по прямой ссылке. При смене направления сайт сохраняет выбранный объём резюме.
+Кнопка «Скачать PDF» на каждой странице ведёт к соответствующему файлу.
+По [прежней ссылке на PDF](https://ogolknev.github.io/resume/nikita-ogolknev-resume.pdf) доступна краткая версия для React.
+
+## Как обновить резюме
+
+Сайт и PDF используют общие данные из [src/data/resume.json](src/data/resume.json).
+В `positions` хранятся места работы, должности и даты. У каждого направления в `tracks`
+есть описание опыта в `experience` и адреса страниц и файлов в `versions`.
+Ключи `brief` и `full` отвечают за краткую и подробную версии.
+
+В текстах достижений можно выделить `**результат**` и добавить ссылку вида `[Демо](lms)`.
+Адрес берётся из `links`. Перенос строки `\n` задаёт начало новой строки в PDF.
+На сайте текст переносится по ширине экрана.
 
 ## Локальная сборка
 
-Нужны Node.js 24, pnpm 11.25, Python 3 (с ReportLab), Noto Sans и Poppler
-(для проверки). На Ubuntu: `sudo apt-get install fonts-noto-core poppler-utils`.
-Для другой ОС можно указать `RESUME_FONT_DIR` — папку с
-`NotoSans-Regular.ttf` и `NotoSans-Bold.ttf`.
+Для сборки нужны Node.js 24, pnpm 11.25.0 и Python 3.12. Для проверки нужны
+`pdfinfo` и `pdftotext` из Poppler. В Ubuntu их устанавливает пакет `poppler-utils`.
+Шрифты [PT Sans](fonts/ptsans/OFL.txt) и [PT Serif](fonts/ptserif/OFL.txt) для PDF входят в репозиторий.
 
 ```sh
 python3 -m pip install -r requirements.txt
@@ -21,17 +34,13 @@ python3 scripts/check_build.py
 pnpm preview
 ```
 
-Команда `pnpm build` создаёт HTML и свежий PDF в `dist/`.
-Для режима разработки: `pnpm pdf`, затем `pnpm dev`;
-повтори `pnpm pdf` после правок данных, если нужен свежий PDF в dev.
+Команда `pnpm build` собирает сайт и PDF в `dist/`. Проверка сверяет текст с исходными данными,
+переходы между версиями, ссылки на скачивание, формат и число страниц PDF.
 
-## GitHub Pages
+Для разработки запусти `pnpm pdf`, затем `pnpm dev`. После правок текста повтори `pnpm pdf`,
+чтобы обновить файлы в `public/`. Сгенерированные PDF в Git добавлять не нужно.
 
-Один раз включи **Settings → Pages → Build and deployment → Source →
-GitHub Actions**. После этого push в `main` или ручной запуск
-**Publish resume to GitHub Pages** из `main` соберёт, проверит и опубликует оба
-формата. Pull request только проверяет сборку. Не нужен отдельный токен и
-больше не требуется вручную обновлять ветку `gh-pages`.
+## Публикация
 
-Адреса остаются прежними: [сайт](https://ogolknev.github.io/resume/) и
-[PDF](https://ogolknev.github.io/resume/nikita-ogolknev-resume.pdf).
+[GitHub Actions](https://github.com/ogolknev/resume/actions/workflows/pages.yml) проверяет сборку в каждом pull request.
+После обновления `main` или ручного запуска из `main` GitHub Pages публикует проверенное содержимое `dist/`.

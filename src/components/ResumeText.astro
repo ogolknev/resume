@@ -1,0 +1,20 @@
+---
+import { links } from '../data/resume.json';
+
+interface Props {
+	text: string;
+}
+
+// Keep plain text escaped. Only bold spans and named links come from the résumé.
+const parts = Astro.props.text.split(/(\*\*.+?\*\*|\[[^\]]+\]\(\w+\))/);
+---
+
+{parts.map((part) => {
+	if (part.startsWith('**')) return <strong>{part.slice(2, -2)}</strong>;
+	const link = part.match(/^\[([^\]]+)\]\((\w+)\)$/);
+	if (!link) return part;
+	const [, label, key] = link;
+	const href = links[key as keyof typeof links];
+	if (!href) throw new Error('Unknown résumé link: ' + key);
+	return <a href={href}>{label}</a>;
+})}

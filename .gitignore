@@ -26,4 +26,4 @@ pnpm-debug.log*
 .idea/
 
 # generated for local development
-public/nikita-ogolknev-resume.pdf
+public/nikita-ogolknev-*.pdf

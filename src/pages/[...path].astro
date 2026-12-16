@@ -1,0 +1,567 @@
+---
+import resume from '../data/resume.json';
+import ResumeText from '../components/ResumeText.astro';
+
+type Track = (typeof resume.tracks)[number];
+type Length = keyof Track['versions'];
+interface Props {
+	track: Track;
+	length: Length;
+}
+
+export function getStaticPaths() {
+	return resume.tracks.flatMap((track) =>
+		(['brief', 'full'] as const).map((length) => ({
+			params: { path: track.versions[length].path.replace(/\/$/, '') || undefined },
+			props: { track, length },
+		})),
+	);
+}
+
+const { track, length } = Astro.props;
+const { profile, contacts, positions, education, languages, tracks } = resume;
+const name = `${profile.firstName} ${profile.lastName}`;
+const role = `${profile.role} · ${track.specialty}`;
+const durations = { brief: 'Кратко', full: 'Подробно' };
+const assetUrl = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;
+const version = track.versions[length];
+const pdfUrl = assetUrl(version.pdf);
+const pageCount = length === 'brief' ? '1 стр.' : '2 стр.';
+const title = `${name} — ${role}`;
+const description = track.intro.replace(/\[([^\]]+)\]\(\w+\)/g, '$1').replace('\n', ' ');
+interface Block {
+	title?: string;
+	lead?: string;
+	items: string[];
+}
+const jobs = [
+	{ ...positions.donations, context: track.experience.donations.context, blocks: track.experience.donations[length] },
+	{ ...positions.search, blocks: track.experience.search[length] },
+	{ ...positions.lms, blocks: track.experience.lms[length] },
+	{ ...positions.freelance, context: '', blocks: [{ items: [positions.freelance.description] }] },
+];
+---
+
+<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={new URL(assetUrl(version.path), Astro.site)} />
+		<meta property="og:image" content={new URL(assetUrl(profile.avatar), Astro.site)} />
+		<link rel="canonical" href={new URL(assetUrl(version.path), Astro.site)} />
+		<link rel="icon" type="image/svg+xml" href={assetUrl('favicon.svg?v=3')} />
+		<link rel="icon" href={assetUrl('favicon.ico?v=3')} sizes="32x32" />
+		<title>{title}</title>
+		<script is:inline>
+			(() => {
+				const storageKey = 'resume-theme';
+				let savedTheme = null;
+
+				try {
+					savedTheme = window.localStorage.getItem(storageKey);
+				} catch {}
+
+				if (savedTheme !== 'light' && savedTheme !== 'dark') {
+					savedTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				}
+				document.documentElement.dataset.theme = savedTheme;
+			})();
+		</script>
+	</head>
+	<body>
+		<header class="bar">
+			<nav class="tracks" aria-label="Направление">
+				{tracks.map((item) => (
+					<a href={assetUrl(item.versions[length].path)} aria-current={item.id === track.id ? 'page' : undefined}>
+						{item.label}
+					</a>
+				))}
+			</nav>
+			<button
+				class="theme-toggle"
+				type="button"
+				aria-label="Переключить тему"
+				title="Переключить тему"
+			>
+				<svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+				</svg>
+				<svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="3.5" />
+					<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+				</svg>
+			</button>
+		</header>
+
+		<main>
+			<section class="intro" aria-labelledby="name">
+				<div class="portrait">
+					<img src={assetUrl(profile.avatar)} alt="" width="1086" height="1448" fetchpriority="high" />
+				</div>
+				<div class="identity">
+					<h1 id="name">{profile.firstName} <strong>{profile.lastName}</strong></h1>
+					<p class="role">{profile.role}<span> · </span><span>{track.specialty}</span></p>
+				</div>
+				<div class="bio">
+					<p class="intro-text"><ResumeText text={track.intro} /></p>
+					<p class="location">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+							<circle cx="12" cy="10" r="2.7" />
+						</svg>
+						{profile.location}
+					</p>
+					<ul class="contacts" aria-label="Контакты">
+						{contacts.map(({ label, value, href }) => (
+							<li><a href={href} aria-label={`${label} · ${value}`}>{value}</a></li>
+						))}
+					</ul>
+				</div>
+				<div class="actions">
+					<nav class="length" aria-label="Объём резюме">
+						{(Object.keys(durations) as Length[]).map((mode) => (
+							<a href={assetUrl(track.versions[mode].path)} aria-current={mode === length ? 'page' : undefined}>
+								{durations[mode]}
+							</a>
+						))}
+					</nav>
+					<a class="download" href={pdfUrl} download={version.pdf}>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+						</svg>
+						Скачать PDF <span>{pageCount}</span>
+					</a>
+				</div>
+			</section>
+
+			<section class="section" aria-labelledby="experience">
+				<h2 id="experience">Опыт работы</h2>
+				<div>
+					{jobs.map(({ organization, role, period, context, blocks }) => (
+						<article class="job">
+							<header class="job-heading">
+								<h3>{organization}</h3>
+								<p class="period">{period}</p>
+							</header>
+							<p class="position">{role}</p>
+							{context && <p class="context"><ResumeText text={context} /></p>}
+							{blocks.map((block: Block) => (
+								<div class="block">
+									{block.title && <h4>{block.title}</h4>}
+									{block.lead && <p><ResumeText text={block.lead} /></p>}
+									<ul>
+										{block.items.map((text) => <li><ResumeText text={text} /></li>)}
+									</ul>
+								</div>
+							))}
+						</article>
+					))}
+				</div>
+			</section>
+
+			{track.project && (
+				<section class="section" aria-labelledby="project">
+					<h2 id="project">Проект на React</h2>
+					<div>
+						<p class="project"><ResumeText text={track.project.title} /></p>
+						<p><ResumeText text={track.project[length]} /></p>
+					</div>
+				</section>
+			)}
+
+			<section class="section" aria-labelledby="skills">
+				<h2 id="skills">Навыки</h2>
+				<div class="groups">
+					{track.skills.map(({ title, items }) => (
+						<div>
+							<h3>{title}</h3>
+							<ul class="skills">
+								{items.map((item) => <li>{item}</li>)}
+							</ul>
+						</div>
+					))}
+				</div>
+			</section>
+			<section class="section" aria-labelledby="education">
+				<h2 id="education">Образование и языки</h2>
+				<div class="groups">
+					<div>
+						<h3>{education.school}</h3>
+						<p>{education.program}, {education.status}</p>
+					</div>
+					<div>{languages.map((text) => <p>{text}</p>)}</div>
+				</div>
+			</section>
+		</main>
+		<footer>
+			<ul class="contacts" aria-label="Контакты">
+				{contacts.map(({ value, href }) => <li><a href={href}>{value}</a></li>)}
+			</ul>
+			<a class="download" href={pdfUrl} download={version.pdf}>Скачать PDF <span>{pageCount}</span></a>
+		</footer>
+		<script>
+			const themeStorageKey = 'resume-theme';
+			const themeToggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
+			const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+
+			const getStoredTheme = () => {
+				try {
+					const theme = window.localStorage.getItem(themeStorageKey);
+
+					return theme === 'light' || theme === 'dark' ? theme : null;
+				} catch {
+					return null;
+				}
+			};
+
+			const updateThemeToggle = () => {
+				if (!themeToggle) {
+					return;
+				}
+
+				const currentTheme = document.documentElement.dataset.theme;
+				const label = currentTheme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему';
+
+				themeToggle.setAttribute('aria-label', label);
+				themeToggle.title = label;
+			};
+
+			const setTheme = (theme: 'light' | 'dark', persist = true) => {
+				document.documentElement.dataset.theme = theme;
+				updateThemeToggle();
+
+				if (persist) {
+					try {
+						window.localStorage.setItem(themeStorageKey, theme);
+					} catch {}
+				}
+			};
+
+			themeToggle?.addEventListener('click', () => {
+				setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+			});
+
+			systemTheme.addEventListener('change', ({ matches }) => {
+				if (!getStoredTheme()) {
+					setTheme(matches ? 'dark' : 'light', false);
+				}
+			});
+
+			updateThemeToggle();
+		</script>
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		--paper: #faf9fc;
+		--ink: #19171f;
+		--text: #35333e;
+		--muted: #625e6d;
+		--line: #dedbe5;
+		--tint: #edeaf3;
+		--accent: #6326c7;
+		--selected: white;
+		color-scheme: light;
+		font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+		background: var(--paper);
+		color: var(--text);
+	}
+
+	:root[data-theme="dark"] {
+		--paper: #141319;
+		--ink: #faf9ff;
+		--text: #e2dfe9;
+		--muted: #b6b1c2;
+		--line: #363340;
+		--tint: #24222b;
+		--accent: #bb9afc;
+		--selected: #41394d;
+		color-scheme: dark;
+	}
+
+	* { box-sizing: border-box }
+	body {
+		width: min(100% - clamp(2.5rem, 9vw, 9rem), 68rem);
+		margin: auto;
+		font-size: 1.0625rem;
+		line-height: 1.58;
+	}
+	p, h1, h2, h3, h4, ul { margin: 0 }
+	h1, h2, h3, h4, strong { color: var(--ink) }
+	h1, h2, h3, h4 { line-height: 1.16; text-wrap: balance }
+	p, li { text-wrap: pretty; overflow-wrap: anywhere }
+	a {
+		color: var(--accent);
+		text-underline-offset: .22em;
+		text-decoration-thickness: 1px;
+		text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+	}
+	a:hover { text-decoration-color: currentColor }
+	a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
+	svg {
+		width: 1.2em;
+		height: 1.2em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		flex: none;
+	}
+	.bar, .tracks, .length, .actions, .download, .contacts, .location, .job-heading, footer {
+		display: flex;
+		align-items: center;
+	}
+	.bar, .job-heading, footer { justify-content: space-between }
+	.bar { border-bottom: 1px solid var(--line) }
+	.tracks {
+		gap: clamp(1.25rem, 3vw, 2.5rem);
+		font-size: 1rem;
+		font-weight: 600;
+	}
+	.tracks a {
+		padding: 1.5rem 0 calc(1.5rem - 2px);
+		border-bottom: 3px solid transparent;
+		margin-bottom: -1px;
+	}
+	nav a { color: var(--muted); text-decoration: none }
+	nav a:hover, .tracks [aria-current] { color: var(--accent) }
+	.tracks [aria-current] { border-color: currentColor }
+	.theme-toggle {
+		background: transparent;
+		border: 1px solid var(--line);
+		border-radius: 50%;
+		color: var(--ink);
+		cursor: pointer;
+		width: 2.75rem;
+		height: 2.75rem;
+		display: grid;
+		place-items: center;
+		font-size: 1rem;
+	}
+	.theme-toggle:hover { background: var(--tint) }
+	.theme-toggle__sun, [data-theme="dark"] .theme-toggle__moon { display: none }
+	[data-theme="dark"] .theme-toggle__sun { display: block }
+
+	.intro, .section {
+		display: grid;
+		grid-template-columns: minmax(0, 27%) minmax(0, 1fr);
+		column-gap: clamp(2.75rem, 6vw, 5rem);
+	}
+	.intro {
+		align-items: center;
+		row-gap: 1.25rem;
+		padding-block: clamp(2.75rem, 5vw, 4.5rem);
+	}
+	.portrait {
+		grid-row: 1 / 4;
+		position: relative;
+		isolation: isolate;
+	}
+	.portrait::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		width: 54%;
+		height: 50%;
+		right: -.75rem;
+		bottom: -.75rem;
+		background: #6d28d9;
+	}
+	.portrait img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 5 / 6;
+		object-position: 50% 24%;
+		object-fit: cover;
+	}
+	h1 {
+		font-size: clamp(2.7rem, 5.2vw, 4.35rem);
+		letter-spacing: -.038em;
+		word-spacing: .035em;
+		font-weight: 400;
+		line-height: 1.04;
+	}
+	h1 strong { font-weight: 700 }
+	.role {
+		color: var(--accent);
+		font-size: clamp(1.03rem, 1.65vw, 1.3rem);
+		font-weight: 600;
+		letter-spacing: -.018em;
+		line-height: 1.35;
+		margin-top: .65rem;
+	}
+	.intro-text { max-width: 66ch; text-wrap: balance }
+	.intro-text a { white-space: nowrap }
+	.location, .contacts, .context, .period { color: var(--muted); font-size: .95rem }
+	.location { margin-top: 1rem; gap: .45rem }
+	.contacts, .skills { flex-wrap: wrap; padding: 0; list-style: none }
+	.contacts { gap: .3rem 1.25rem; margin-top: .35rem }
+	.contacts a { color: var(--ink) }
+	.contacts a:hover { color: var(--accent) }
+	.role { overflow-wrap: normal }
+	.actions { gap: 1.15rem; flex-wrap: wrap; align-self: start }
+	.length {
+		background: var(--tint);
+		border-radius: .65rem;
+		padding: .25rem;
+	}
+	.length a, .download {
+		font-size: .95rem;
+		line-height: 1;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.length a {
+		padding: .8rem 1rem;
+		border-radius: .45rem;
+		text-align: center;
+	}
+	.length [aria-current] {
+		box-shadow: 0 1px 5px #19142b1c;
+		background: var(--selected);
+		color: var(--ink);
+	}
+	.download {
+		justify-content: center;
+		min-height: 3.05rem;
+		gap: .6rem;
+		padding-inline: 1.2rem;
+		color: white;
+		background: #6d28d9;
+		text-decoration: none;
+		border-radius: .6rem;
+	}
+	.download:hover { background: #5820b2 }
+	.download span {
+		font-size: .84rem;
+		font-weight: 400;
+		padding-left: .72rem;
+		border-left: 1px solid #ffffff70;
+	}
+
+	.section, footer {
+		padding-block: clamp(2.5rem, 4.6vw, 4rem);
+		border-top: 1px solid var(--line);
+	}
+	h2 {
+		font-size: clamp(1.8rem, 3vw, 2.55rem);
+		letter-spacing: -.04em;
+		align-self: start;
+		position: sticky;
+		top: 2rem;
+	}
+	h3, .project strong {
+		font-size: 1.25rem;
+		letter-spacing: -.025em;
+	}
+	h3 { margin-bottom: .65rem }
+	.job + .job {
+		margin-top: 2.35rem;
+		padding-top: 2.35rem;
+		border-top: 1px solid var(--line);
+	}
+	.job-heading { gap: .45rem 1.5rem; flex-wrap: wrap; align-items: baseline }
+	.job-heading h3 {
+		margin: 0;
+		font-size: clamp(1.55rem, 2.25vw, 1.9rem);
+		letter-spacing: -.035em;
+	}
+	.position {
+		margin-block: .4rem .1rem;
+		font-size: 1.14rem;
+		font-weight: 600;
+		color: var(--ink);
+	}
+	.context a, .project a { white-space: nowrap }
+	.block { margin-top: 1.1rem }
+	.block + .block { margin-top: 1.65rem }
+	h4 { font-size: 1.14rem; margin-bottom: .55rem; line-height: 1.4 }
+	.block ul { padding-left: 1.15rem }
+	.block li { padding-left: .3rem }
+	.block li::marker { color: var(--accent) }
+	.block li + li, .block p + ul { margin-top: .65rem }
+	.project { margin-bottom: .75rem }
+	.groups { display: grid; gap: 1.75rem; align-content: start }
+	.skills { display: flex; gap: .5rem; margin-top: .9rem }
+	.skills li {
+		font-size: .94rem;
+		padding: .23rem .68rem;
+		border: 1px solid var(--line);
+		border-radius: .38rem;
+	}
+	footer { gap: 1.5rem; flex-wrap: wrap }
+	footer .contacts { margin: 0 }
+	@media (max-width: 1024px) {
+		.role span:first-child { display: none }
+		.role span:last-child { display: block }
+	}
+	@media (max-width: 900px) {
+		.section { grid-template-columns: minmax(0, 1fr); gap: 1.65rem }
+		h2 { position: static }
+		.intro { column-gap: 2.25rem }
+		.contacts { gap: .4rem 1rem }
+	}
+	@media (max-width: 760px) {
+		body { font-size: 1rem }
+		.intro {
+			padding-block: 2rem;
+			grid-template-columns: min(22vw, 7rem) minmax(0, 1fr);
+			gap: 1.65rem 1.375rem;
+		}
+		.portrait { grid-row: 1; align-self: start }
+		.portrait::after { right: -.4rem; bottom: -.4rem }
+		.bio, .actions { grid-column: 1 / -1 }
+		h1 { font-size: clamp(1.7rem, 7.15vw, 3.15rem) }
+		.role { font-size: 1rem; margin-top: .5rem }
+		.tracks { font-size: .94rem }
+		.tracks a { padding-block: 1.15rem calc(1.15rem - 2px) }
+		.job-heading { align-items: start; flex-direction: column }
+		.section, footer { padding-block: 2rem }
+	}
+	@media (max-width: 520px) {
+		.actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem }
+		.intro-text a { white-space: normal }
+		.length a { flex: 1; padding-inline: .5rem }
+		.contacts { font-size: .92rem }
+		.contacts li:first-child { flex-basis: 100% }
+		footer .download { width: 100% }
+	}
+	@media (max-width: 360px) {
+		.tracks { gap: .8rem; font-size: .86rem }
+		.intro { column-gap: 1rem }
+		h1 { font-size: 1.65rem }
+		.role { font-size: .93rem }
+	}
+	@page { size: A4; margin: 13mm 15mm }
+	@media print {
+		:root, :root[data-theme] {
+			--paper: white;
+			--ink: black;
+			--text: black;
+			--muted: #333;
+			--accent: #151515;
+		}
+		.bar, .portrait, .actions, footer { display: none }
+		body { width: 100%; font-size: 10pt; line-height: 1.3 }
+		.section, .intro { display: block; padding-block: 7pt }
+		h1 { font-size: 20pt }
+		h2 { position: static; font-size: 15pt; margin-bottom: 6pt }
+		.job-heading h3, h3, .project strong { font-size: 12pt }
+		.role, h4, .position { font-size: 11pt; margin-block: 1pt }
+		.context, .period, .location, .contacts, .skills li { font-size: 9pt }
+		.job + .job { padding-top: 7pt; margin-top: 7pt }
+		.location, .block, .block + .block, .block li + li, .block p + ul, .skills, .project, h3 { margin-block: 3pt }
+		.groups { gap: 5pt }
+		.skills li { border: none; padding: 0 }
+		.skills li:not(:last-child)::after { content: "," }
+		.job-heading, h2, h3, .context, .position, h4 { break-after: avoid }
+		.block, .groups, li { break-inside: avoid }
+	}
+</style>

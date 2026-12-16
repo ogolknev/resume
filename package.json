@@ -11,7 +11,7 @@
     "build": "astro build && python3 scripts/build_pdf.py",
     "preview": "astro preview",
     "astro": "astro",
-    "pdf": "python3 scripts/build_pdf.py public/nikita-ogolknev-resume.pdf"
+    "pdf": "python3 scripts/build_pdf.py public"
   },
   "dependencies": {
     "astro": "^7.2.4"
