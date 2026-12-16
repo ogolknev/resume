@@ -117,7 +117,7 @@ const jobs = [
 							{track.highlights.map(({ title, text }) => (
 								<div>
 									<dt><ResumeText text={title} /></dt>
-									<dd>{text}</dd>
+									<dd><ResumeText text={text} /></dd>
 								</div>
 							))}
 						</dl>
@@ -561,7 +561,8 @@ const jobs = [
 
 	.highlights {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
 		gap: clamp(1.5rem, 3vw, 2.5rem);
 		margin-block: clamp(1.75rem, 2.5vw, 2.25rem);
 		padding-top: 1.75rem;
@@ -569,14 +570,8 @@ const jobs = [
 	}
 
 	.highlights dt {
-		font-size: clamp(2rem, 3vw, 2.875rem);
-		font-weight: 600;
-		line-height: 1.1;
-		letter-spacing: -0.025em;
-	}
-
-	.highlights dt:has(a) {
 		font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+		font-weight: 600;
 		letter-spacing: -0.025em;
 		line-height: 1.25;
 	}
@@ -603,6 +598,14 @@ const jobs = [
 		font-size: clamp(1rem, 1.18vw, 1.1rem);
 		line-height: 1.55;
 		text-wrap: pretty;
+	}
+
+	.highlights > :only-child dd {
+		max-width: 68ch;
+	}
+
+	.highlights dd strong {
+		color: var(--color-text);
 	}
 
 	.actions {
@@ -939,29 +942,17 @@ const jobs = [
 		}
 
 		.highlights {
-			grid-template-columns: 0.91fr 1.09fr;
+			grid-auto-flow: row;
 			gap: min(1.125rem, var(--intro-gap));
 			margin-block: var(--intro-gap);
 			padding-top: var(--intro-gap);
 		}
 
-		.highlights dt {
-			font-size: 6.45vw;
-		}
-
-		.highlights:has(a) {
-			grid-template-columns: 1fr;
-		}
-
-		.highlights:has(a) dd {
-			max-width: none;
-			margin-top: 0.25rem;
-		}
-
 		.highlights dd {
+			max-width: none;
 			font-size: 0.9rem;
 			line-height: 1.45;
-			margin-top: 0.65rem;
+			margin-top: 0.25rem;
 		}
 
 		.actions {
@@ -1069,7 +1060,7 @@ const jobs = [
 		.highlights, .contacts { display: flex; flex-wrap: wrap; gap: 5pt 12pt; margin: 6pt 0; padding: 0; border: 0 }
 		.contacts li, .highlights div { display: block }
 		.contacts span { display: none }
-		.highlights dt, .highlights dt:has(a), h4, .info h3 { font-size: 11pt; margin: 0 }
+		.highlights dt, h4, .info h3 { font-size: 11pt; margin: 0 }
 		.highlights dd { max-width: none; margin-top: 2pt }
 		.section { padding-top: 8pt }
 		h1, .intro__specialty--long, h2, .job__header h3 { margin: 0; padding-bottom: 2pt; font-size: 14pt }
