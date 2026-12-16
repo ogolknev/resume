@@ -550,16 +550,20 @@ const jobs = [
 		text-transform: uppercase;
 	}
 
-	.pdf-link--full {
-		border-color: var(--color-accent);
-		color: var(--color-accent);
-		background: transparent;
-	}
-
-	.pdf-link:hover {
-		color: #fff;
+	.pdf-link:not(.pdf-link--full):hover {
 		background: #5b21b6;
 		border-color: #5b21b6;
+	}
+
+	.pdf-link--full {
+		border: 0;
+		color: var(--color-accent);
+		background: transparent;
+		text-underline-offset: 0.25em;
+	}
+
+	.pdf-link--full:hover {
+		text-decoration: underline;
 	}
 
 	.back-to-top {
