@@ -148,10 +148,7 @@ class Resume:
                     self.y -= 5
                 self.text(skills + ".")
             elif self.brief:
-                self.pdf.setFillColor(INK)
-                self.pdf.setFont("Bold", 11.65)
-                self.pdf.drawString(self.left, self.y - 11.65, group["title"])
-                self.text(skills, 11.65, gap=1, indent=119)
+                self.text(f'<b>{escape(group["title"])}</b> — {skills}', 11.65, gap=1)
             else:
                 if index:
                     self.y -= 13

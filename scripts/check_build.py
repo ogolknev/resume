@@ -54,7 +54,11 @@ def content(track, length):
     yield f"{profile['firstName']} {profile['lastName']}"
     yield profile["role"]
     yield track["specialty"]
-    yield track["intro"]
+    if length == "web":
+        yield from track["highlights"]
+        length = "full"
+    else:
+        yield track["intro"]
     for key, job in DATA["positions"].items():
         yield job["organization"]
         yield job["role"]
@@ -114,8 +118,8 @@ def check_page(track):
     for href in page.links:
         if href.startswith(BASE):
             assert href in [url for url, _ in page.downloads], f"Unexpected navigation: {href}"
-    check_text("".join(page.text), track, "full", BASE + path)
-    check_links(page.links, track, "full", BASE + path)
+    check_text("".join(page.text), track, "web", BASE + path)
+    check_links(page.links, track, "web", BASE + path)
     assert (DIST / path / "full/index.html").read_bytes() == html.read_bytes(), path
     print(f"{BASE}{path} and {BASE}{path}full/ → detailed résumé")
 
@@ -131,6 +135,12 @@ def check_pdf(track, length, filename):
     for options in ([], ["-raw"], ["-layout"]):
         parsed = subprocess.check_output(["pdftotext", *options, pdf, "-"], text=True)
         check_text(parsed, track, length, pdf.name)
+        if track["id"] == "performance":
+            text = normalized(parsed)
+            separator = " — " if length == "brief" else " "
+            for group in track["skills"]:
+                row = group["title"] + separator + ", ".join(group["items"])
+                assert row in text, f"{filename}: skill group split during extraction: {row}"
     if track["id"] == "react" and length == "brief":
         assert (DIST / "nikita-ogolknev-resume.pdf").read_bytes() == pdf.read_bytes()
     print(f"{filename} ({count} A4)")

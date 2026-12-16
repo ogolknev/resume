@@ -6,7 +6,7 @@
 | Производительность и инфраструктура | [Открыть](https://ogolknev.github.io/resume/performance/) | [Скачать](https://ogolknev.github.io/resume/nikita-ogolknev-performance-brief.pdf) | [Скачать](https://ogolknev.github.io/resume/nikita-ogolknev-performance.pdf) |
 
 Направление определяется адресом страницы. На сайте всегда открыт подробный текст.
-Две кнопки под контактами скачивают краткий и подробный PDF выбранного направления.
+На первом экране можно скачать краткий или подробный PDF выбранного направления.
 Прежние адреса `/resume/full/` и `/resume/performance/full/` продолжают работать.
 По [прежней ссылке на PDF](https://ogolknev.github.io/resume/nikita-ogolknev-resume.pdf) доступна краткая версия для React.
 
@@ -15,6 +15,7 @@
 Сайт и PDF используют общие данные из [src/data/resume.json](src/data/resume.json).
 В `positions` хранятся места работы, должности и даты. У каждого направления в `tracks`
 есть адрес страницы `path`, описание опыта `experience` и имена файлов `pdf`.
+Поле `highlights` задаёт текст первого экрана сайта, а `intro` — вступление в PDF.
 Ключи `brief` и `full` отвечают за краткую и подробную версии.
 
 В текстах достижений можно выделить `**результат**` и добавить ссылку вида `[Демо](lms)`.
