@@ -113,13 +113,13 @@ const jobs = [
 							href={assetUrl(track.pdf.brief)}
 							download={track.pdf.brief}
 							aria-label="Скачать краткое резюме в PDF, 1 страница"
-						>PDF · 1 страница</a>
+						>PDF <small>· 1 страница</small></a>
 						<a
 							class="pdf-link pdf-link--full"
 							href={assetUrl(track.pdf.full)}
 							download={track.pdf.full}
 							aria-label="Скачать подробное резюме в PDF, 2 страницы"
-						>PDF · 2 страницы</a>
+						>PDF <small>· 2 страницы</small></a>
 					</div>
 				</div>
 			</section>
@@ -537,17 +537,23 @@ const jobs = [
 	.pdf-link {
 		display: inline-flex;
 		justify-content: center;
-		align-items: center;
+		align-items: baseline;
 		min-height: 2.75rem;
-		padding: 0.8rem 1rem;
+		padding: 0.75rem 1rem;
 		border: 1px solid #6d28d9;
 		color: #fff;
 		background: #6d28d9;
-		font-size: 0.8rem;
+		gap: 0.4rem;
+		font-size: 0.9375rem;
 		font-weight: 700;
-		letter-spacing: 0.07em;
+		letter-spacing: 0.045em;
 		text-decoration: none;
-		text-transform: uppercase;
+	}
+
+	.pdf-link small {
+		font-size: 0.8rem;
+		font-weight: 400;
+		letter-spacing: normal;
 	}
 
 	.pdf-link:not(.pdf-link--full):hover {
@@ -1004,13 +1010,17 @@ const jobs = [
 
 		.pdf-link {
 			padding-inline: 0.25rem;
-			font-size: clamp(0.675rem, 3.2vw, 0.8rem);
-			letter-spacing: 0.045em;
 		}
 
 		.additional__content section:first-child {
 			border: 0;
 			padding: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		:root {
+			scroll-behavior: smooth;
 		}
 	}
 
