@@ -58,22 +58,28 @@
       "description": "Автоматизировал импорт и обработку отчётов маркетплейсов в Google Sheets."
     }
   },
+  "highlights": {
+    "loading": {
+      "title": "Время загрузки",
+      "text": "Сократил медианное время загрузки страницы пожертвований в Яндексе **с 1,29 до 1,02 с**."
+    },
+    "reactErrors": {
+      "title": "Ошибки React",
+      "text": "Исправил **около 40 типов ошибок** в Поиске Яндекса, включая ложное предупреждение React 19."
+    },
+    "lms": {
+      "title": "Учебная платформа",
+      "text": "Самостоятельно разработал и запустил для онлайн-школы **LMS на Vue 3 и Strapi**."
+    }
+  },
   "tracks": [
     {
       "id": "react",
       "specialty": "React и TypeScript",
       "summary": "В **Яндексе** разрабатываю интерфейсы на React и TypeScript.",
-      "highlights": [
-        {
-          "title": "Яндекс Поиск",
-          "text": "Устранил ложное предупреждение React 19. Исправление вошло в **@bem-react/core 6.1.1**.",
-          "link": "pr"
-        },
-        {
-          "title": "Учебная платформа",
-          "text": "Самостоятельно разработал и запустил **LMS на Vue 3 и Strapi** для онлайн-школы.",
-          "link": "lms"
-        }
+      "cards": [
+        { "highlight": "reactErrors", "link": "pr", "label": "PR на GitHub" },
+        { "highlight": "lms", "link": "lms", "label": "Демо" }
       ],
       "path": "",
       "pdf": {
@@ -191,17 +197,9 @@
       "id": "performance",
       "specialty": "Производительность и инфраструктура",
       "summary": "В **Яндексе** ускоряю загрузку страниц на React.",
-      "highlights": [
-        {
-          "title": "Яндекс",
-          "text": "Оптимизировал страницу пожертвований. Медианное время загрузки сократилось **с 1,29 до 1,02 с**.",
-          "link": "donations"
-        },
-        {
-          "title": "Яндекс Поиск",
-          "text": "Исправил **около 40 типов ошибок** React в монорепозитории из 11 проектов.",
-          "link": "search"
-        }
+      "cards": [
+        { "highlight": "loading", "link": "donations", "label": "Подробнее" },
+        { "highlight": "reactErrors", "link": "search", "label": "Подробнее" }
       ],
       "path": "performance/",
       "pdf": {

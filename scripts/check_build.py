@@ -16,6 +16,7 @@ class Page(HTMLParser):
         super().__init__()
         self.downloads = []
         self.links = []
+        self.card_links = []
         self.ids = set()
         self.text = []
         self.inside_main = False
@@ -30,6 +31,8 @@ class Page(HTMLParser):
         if tag == "a":
             href = attrs["href"]
             self.links.append(href)
+            if "highlight" in attrs.get("class", "").split():
+                self.card_links.append(href)
             if "download" in attrs:
                 self.downloads.append((href, attrs["download"]))
 
@@ -60,8 +63,10 @@ def content(track, length):
     yield profile["role"]
     yield track["specialty"]
     if web:
-        for highlight in track["highlights"]:
+        for card in track["cards"]:
+            highlight = DATA["highlights"][card["highlight"]]
             yield highlight["title"]
+            yield card["label"]
             yield highlight["text"]
         length = "full"
     else:
@@ -128,8 +133,7 @@ def check_page(track):
     source = html.read_text(encoding="utf-8")
     page = Page(source)
     assert f' · {track["specialty"]}</title>' in source, html
-    for highlight in track["highlights"]:
-        assert DATA["links"][highlight["link"]] in page.links, html
+    assert page.card_links == [DATA["links"][card["link"]] for card in track["cards"]], html
     assert page.downloads == [
         (BASE + filename, filename) for filename in (track["pdf"]["brief"], track["pdf"]["full"])
     ], path

@@ -18,13 +18,22 @@ export function getStaticPaths() {
 }
 
 const { track } = Astro.props;
-const { profile, contacts, links, positions, education, languages } = resume;
+const { profile, contacts, links, positions, highlights, education, languages } = resume;
 const name = `${profile.firstName} ${profile.lastName}`;
 const role = `${profile.role} · ${track.specialty}`;
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;
 const canonical = new URL(assetUrl(track.path), Astro.site);
 const title = `${name} — ${role}`;
 const description = track.summary.replaceAll('**', '');
+const highlightIcons = {
+	loading: 'M9 2h6m-3 0v3m6.3 2.7 1.9-1.9M12 9v5l3 2M21 14a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z',
+	reactErrors: 'M9 7V6a3 3 0 0 1 6 0v1M8 3l2 1m6-1-2 1M9 7h6a3 3 0 0 1 3 3v5a6 6 0 0 1-12 0v-5a3 3 0 0 1 3-3ZM12 12v9M2 13h4m12 0h4M3 6l3.2 3M21 6l-3.2 3M2.5 20l3.9-3M21.5 20l-3.9-3',
+	lms: 'm2 9 10-5 10 5-10 5L2 9Zm4 2v5q6 5 12 0v-5m4-2v7',
+};
+const cards = track.cards.map(({ highlight, link, label }) => {
+	const key = highlight as keyof typeof highlights;
+	return { ...highlights[key], icon: highlightIcons[key], href: links[link as keyof typeof links], label };
+});
 const [projectName, projectDetails] = track.project?.title.split(/\s+·\s+(.+)/) ?? [];
 interface Block {
 	title?: string;
@@ -109,20 +118,18 @@ const jobs = [
 							<p class="intro__specialty">{track.specialty}</p>
 						</div>
 						<ul class="highlights" aria-label="Ключевые достижения">
-							{track.highlights.map(({ title, text, link }) => {
-								const href = links[link as keyof typeof links];
-								return (
-									<li>
-										<a href={href}>
-											<span class="highlight__title">
-												{title}
-												<span aria-hidden="true">{href.startsWith('#') ? '↓' : '↗'}</span>
-											</span>
-											<p><ResumeText text={text} /></p>
-										</a>
-									</li>
-								);
-							})}
+							{cards.map(({ title, text, icon, href, label }) => (
+								<li>
+									<a class="highlight" href={href}>
+										<span class="highlight__title">
+											<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+											{title}
+										</span>
+										<span class="highlight__label">{label}</span>
+										<p><ResumeText text={text} /></p>
+									</a>
+								</li>
+							))}
 						</ul>
 						<div class="actions">
 							<a
@@ -363,7 +370,7 @@ const jobs = [
 		filter: brightness(0.82);
 	}
 
-	.theme-toggle svg {
+	.theme-toggle svg, .highlight__title svg {
 		width: 1.2rem;
 		height: 1.2rem;
 		fill: none;
@@ -425,7 +432,8 @@ const jobs = [
 
 	#name {
 		font-size: clamp(1.3125rem, 2.1vw, 1.875rem);
-		letter-spacing: -0.025em;
+		letter-spacing: -0.01em;
+		line-height: 1.15;
 	}
 
 	.masthead {
@@ -530,17 +538,16 @@ const jobs = [
 	}
 
 	h1 {
-		font-size: min(5vw, 4.125rem);
-		line-height: 1.08;
-		letter-spacing: -0.028em;
+		font-size: min(4.9vw, 4rem);
+		line-height: 1.16;
+		letter-spacing: -0.006em;
 	}
 
 	.intro__specialty {
 		margin-top: 0.6rem;
 		color: var(--color-accent);
 		font-size: clamp(1.2rem, 2.025vw, 1.775rem);
-		line-height: 1.25;
-		letter-spacing: -0.015em;
+		line-height: 1.4;
 	}
 
 	.highlights {
@@ -550,8 +557,12 @@ const jobs = [
 		margin-top: clamp(2rem, 2.6vw, 2.625rem);
 	}
 
-	.highlights a {
-		display: block;
+	.highlight {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-content: start;
+		align-items: center;
+		column-gap: 0.6rem;
 		height: 100%;
 		padding: clamp(1rem, 1.6vw, 1.5rem);
 		background: color-mix(in srgb, var(--color-background) 96%, var(--color-text));
@@ -561,30 +572,41 @@ const jobs = [
 
 	.highlight__title {
 		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
+		align-items: center;
 		gap: 0.5rem;
-		font-size: clamp(1rem, 1.45vw, 1.2rem);
+		font-size: clamp(1rem, 1.35vw, 1.175rem);
 		font-weight: 600;
-		letter-spacing: -0.015em;
-		line-height: 1.25;
+		line-height: 1.4;
 	}
 
-	.highlight__title span, .highlights a:hover .highlight__title,
-	.highlights a:focus-visible .highlight__title {
+	.highlight__title svg {
+		flex: none;
+		width: 1.2em;
+		height: 1.2em;
 		color: var(--color-accent);
 	}
 
-	.highlights p {
-		margin-top: 0.75rem;
-		color: color-mix(in srgb, var(--color-muted) 80%, var(--color-text));
-		font-size: clamp(0.925rem, 1.15vw, 1rem);
-		line-height: 1.55;
+	.highlight__label {
+		color: var(--color-accent);
+		font-size: 0.825rem;
+		font-weight: 500;
+		line-height: 1.5;
+	}
+
+	.highlight:hover .highlight__label, .highlight:focus-visible .highlight__label {
+		text-decoration: underline;
+	}
+
+	.highlight p {
+		grid-column: 1 / -1;
+		margin-top: 0.8rem;
+		color: color-mix(in srgb, var(--color-text) 67%, var(--color-background));
+		font-size: clamp(0.9375rem, 1.2vw, 1rem);
+		line-height: 1.75;
 		text-wrap: pretty;
 	}
 
-	.highlights strong {
-		display: inline-block;
+	.highlight strong {
 		color: var(--color-text);
 		font-weight: 600;
 	}
@@ -651,8 +673,8 @@ const jobs = [
 	h2 {
 		font-size: clamp(2.25rem, 3.4vw, 2.875rem);
 		font-weight: 500;
-		letter-spacing: -0.025em;
-		line-height: 1.1;
+		letter-spacing: -0.01em;
+		line-height: 1.2;
 		padding-bottom: clamp(1.5rem, 2.7vw, 2.25rem);
 		border-bottom: 1px solid currentColor;
 	}
@@ -673,14 +695,14 @@ const jobs = [
 
 	.job__header h3 {
 		font-size: clamp(1.625rem, 2.3vw, 2rem);
-		letter-spacing: -0.02em;
-		line-height: 1.15;
+		letter-spacing: -0.01em;
+		line-height: 1.2;
 	}
 
 	.job__period, .job__context, .education__status {
 		color: var(--color-muted);
 		font-size: 0.9375rem;
-		line-height: 1.55;
+		line-height: 1.75;
 	}
 
 	.job__period, .job__context {
@@ -690,7 +712,7 @@ const jobs = [
 	.job__role {
 		margin-top: 1.75rem;
 		font-weight: 600;
-		line-height: 1.45;
+		line-height: 1.6;
 	}
 
 	.job__context p + p {
@@ -704,9 +726,9 @@ const jobs = [
 	}
 
 	.job__details {
-		max-width: 70ch;
+		max-width: 67ch;
 		font-size: 1rem;
-		line-height: 1.65;
+		line-height: 1.8;
 		text-wrap: pretty;
 	}
 
@@ -720,8 +742,7 @@ const jobs = [
 		margin-bottom: 1.125rem;
 		font-size: 1.1875rem;
 		font-weight: 600;
-		letter-spacing: -0.01em;
-		line-height: 1.35;
+		line-height: 1.5;
 	}
 
 	.job__achievements {
@@ -741,7 +762,7 @@ const jobs = [
 
 	.job__achievements li::before {
 		position: absolute;
-		top: 0.67em;
+		top: 0.72em;
 		left: 0;
 		width: 0.36rem;
 		height: 0.36rem;
@@ -753,7 +774,7 @@ const jobs = [
 		align-items: baseline;
 		padding-block: 1.85rem;
 		font-size: 1.125rem;
-		line-height: 1.6;
+		line-height: 1.75;
 	}
 
 	.info h3 {
@@ -789,7 +810,7 @@ const jobs = [
 		gap: 1rem 2rem;
 	}
 
-	@media screen and (max-width: 980px) {
+	@media screen and (max-width: 1020px) {
 		.intro__body {
 			grid-template-columns: 28% minmax(0, 1fr);
 			column-gap: 6vw;
@@ -854,8 +875,6 @@ const jobs = [
 		#name {
 			grid-area: 2 / 2;
 			font-size: 8.6vw;
-			line-height: 1;
-			letter-spacing: -0.035em;
 		}
 
 		#name strong {
@@ -900,6 +919,22 @@ const jobs = [
 		}
 	}
 
+	@media screen and (max-width: 640px) {
+		.highlights {
+			grid-template-columns: 1fr;
+			gap: 0.625rem;
+		}
+
+		.highlight {
+			padding: 0.875rem 1rem;
+		}
+
+		.highlight p {
+			margin-top: 0.6rem;
+			line-height: 1.7;
+		}
+	}
+
 	@media screen and (max-width: 570px) {
 		.masthead nav {
 			font-size: clamp(0.8125rem, 3.8vw, 0.9rem);
@@ -907,20 +942,6 @@ const jobs = [
 
 		.masthead nav span {
 			display: none;
-		}
-
-		.highlights {
-			grid-template-columns: 1fr;
-			gap: 0.625rem;
-		}
-
-		.highlights a {
-			padding: 0.875rem 1rem;
-		}
-
-		.highlights p {
-			margin-top: 0.375rem;
-			line-height: 1.45;
 		}
 
 		.actions {
@@ -991,16 +1012,16 @@ const jobs = [
 
 	@media screen and (max-width: 570px) and (max-height: 640px) {
 		.masthead {
-			padding-block: 0.5rem;
-			margin-bottom: 1rem;
+			padding-block: 0.375rem;
+			margin-bottom: 0.75rem;
 		}
 
 		.intro__heading, .highlights, .actions {
-			margin-top: 1rem;
+			margin-top: 0.75rem;
 		}
 
-		.highlights a {
-			padding-block: 0.6875rem;
+		.highlight {
+			padding: 0.6875rem 0.75rem;
 		}
 	}
 
