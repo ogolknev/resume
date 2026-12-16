@@ -16,15 +16,18 @@ class Page(HTMLParser):
         super().__init__()
         self.downloads = []
         self.links = []
+        self.ids = set()
         self.text = []
         self.inside_main = False
         self.feed(path.read_text(encoding="utf-8"))
 
     def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
         if tag == "main":
             self.inside_main = True
         if tag == "a":
-            attrs = dict(attrs)
             href = attrs["href"]
             self.links.append(href)
             if "download" in attrs:
@@ -54,8 +57,12 @@ def content(track, length):
     yield f"{profile['firstName']} {profile['lastName']}"
     yield profile["role"]
     yield track["specialty"]
-    if length == "web":
-        yield from track["highlights"]
+    web = length == "web"
+    if web:
+        yield track["summary"]
+        for highlight in track["highlights"]:
+            yield highlight["title"]
+            yield highlight["text"]
         length = "full"
     else:
         yield track["intro"]
@@ -63,7 +70,11 @@ def content(track, length):
         yield job["organization"]
         yield job["role"]
         details = track["experience"].get(key, {})
-        yield details.get("context", job.get("context", ""))
+        context = details.get("context", job.get("context", ""))
+        if web:
+            yield from context.split("·")
+        else:
+            yield context
         if "description" in job:
             yield job["description"]
             continue
@@ -72,7 +83,10 @@ def content(track, length):
             yield block.get("lead", "")
             yield from block["items"]
     if project := track.get("project"):
-        yield project["title"]
+        if web:
+            yield from project["title"].split("·")
+        else:
+            yield project["title"]
         yield project[length]
     yield DATA["education"]["school"]
     yield DATA["education"]["program"]
@@ -116,6 +130,8 @@ def check_page(track):
         (BASE + filename, filename) for filename in (track["pdf"]["brief"], track["pdf"]["full"])
     ], path
     for href in page.links:
+        if href.startswith("#"):
+            assert href[1:] in page.ids, f"{html}: missing section for {href}"
         if href.startswith(BASE):
             assert href in [url for url, _ in page.downloads], f"Unexpected navigation: {href}"
     check_text("".join(page.text), track, "web", BASE + path)

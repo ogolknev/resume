@@ -1,5 +1,6 @@
 ---
 import resume from '../data/resume.json';
+import JobContext from '../components/JobContext.astro';
 import ResumeText from '../components/ResumeText.astro';
 
 interface Props {
@@ -24,7 +25,8 @@ const [firstWord, ...rest] = track.specialty.split(' ');
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`;
 const canonical = new URL(assetUrl(track.path), Astro.site);
 const title = `${name} — ${role}`;
-const description = track.highlights.join(' ').replace(/\[([^\]]+)\]\(\w+\)/g, '$1').replaceAll('**', '');
+const description = track.summary.replaceAll('**', '');
+const [projectName, projectDetails] = track.project?.title.split(/\s+·\s+(.+)/) ?? [];
 interface Block {
 	title?: string;
 	lead?: string;
@@ -69,59 +71,72 @@ const jobs = [
 		</script>
 	</head>
 	<body>
-		<button
-			class="theme-toggle"
-			type="button"
-			aria-label="Переключить тему"
-			title="Переключить тему"
-		>
-			<svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
-			</svg>
-			<svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true">
-				<circle cx="12" cy="12" r="3.5" />
-				<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-			</svg>
-		</button>
-
 		<main id="top">
 			<section class="intro" aria-labelledby="name">
-				<header class="intro__byline">
-					<p id="name" class="intro__name">{profile.firstName} <strong>{profile.lastName}</strong></p>
-					<p class="intro__location">{profile.location}</p>
+				<header class="masthead row">
+					<div class="identity">
+						<p id="name">{profile.firstName} <strong>{profile.lastName}</strong></p>
+						<p class="identity__location">{profile.location}</p>
+					</div>
+					<nav aria-label="Разделы резюме">
+						<a href="#experience">Опыт<span> работы</span></a>
+						{track.project && <a href="#project">Проект</a>}
+						<a href="#skills">Навыки</a>
+						<a href="#about">О себе</a>
+					</nav>
+					<button
+						class="theme-toggle"
+						type="button"
+						aria-label="Переключить тему"
+						title="Переключить тему"
+					>
+						<svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+						</svg>
+						<svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="3.5" />
+							<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+						</svg>
+					</button>
 				</header>
 
-				<div class="intro__content">
-					<p class="section-label">{profile.role}</p>
-					<h1 class:list={{ 'intro__specialty--long': track.id === 'performance' }}>
-						<strong>{firstWord}</strong> {rest.join('\u00a0')}
-					</h1>
-					{track.highlights.map((text) => (
-						<p class="intro__highlight"><ResumeText text={text} /></p>
-					))}
-					<div class="actions">
-						<a
-							class="pdf-link"
-							href={assetUrl(track.pdf.brief)}
-							download={track.pdf.brief}
-							aria-label="Скачать краткое резюме в PDF, 1 страница"
-						>PDF <small>· 1 страница</small></a>
-						<a
-							class="pdf-link pdf-link--full"
-							href={assetUrl(track.pdf.full)}
-							download={track.pdf.full}
-							aria-label="Скачать подробное резюме в PDF, 2 страницы"
-						>PDF <small>· 2 страницы</small></a>
+				<div class="intro__body row">
+					<div class="portrait">
+						<div class="portrait__frame">
+							<img src={assetUrl(profile.avatar)} alt="" width="1086" height="1448" fetchpriority="high" />
+						</div>
 					</div>
-				</div>
 
-				<div class="portrait">
-					<div class="portrait__frame">
-						<img src={assetUrl(profile.avatar)} alt="" width="1086" height="1448" fetchpriority="high" />
+					<div class="intro__content">
+						<p class="intro__role">{profile.role}</p>
+						<h1 class:list={{ 'intro__specialty--long': track.id === 'performance' }}>
+							<strong>{firstWord}</strong> {rest.join('\u00a0')}
+						</h1>
+						<p class="intro__summary"><ResumeText text={track.summary} /></p>
+						<dl class="highlights">
+							{track.highlights.map(({ title, text }) => (
+								<div>
+									<dt><ResumeText text={title} /></dt>
+									<dd>{text}</dd>
+								</div>
+							))}
+						</dl>
+						<div class="actions">
+							<a
+								class="pdf-link"
+								href={assetUrl(track.pdf.brief)}
+								download={track.pdf.brief}
+								aria-label="Скачать краткое резюме в PDF, 1 страница"
+							>PDF <small>· 1 страница</small></a>
+							<a
+								class="pdf-link pdf-link--full"
+								href={assetUrl(track.pdf.full)}
+								download={track.pdf.full}
+								aria-label="Скачать подробное резюме в PDF, 2 страницы"
+							>PDF <small>· 2 страницы</small></a>
+						</div>
 					</div>
-				</div>
 
-				<div class="intro__footer">
 					<ul class="contacts" aria-label="Контакты">
 						{contacts.map(({ label, value, href }) => (
 							<li>
@@ -130,122 +145,84 @@ const jobs = [
 							</li>
 						))}
 					</ul>
-
-					<a class="intro__experience" href="#experience">Опыт работы ↓</a>
 				</div>
 			</section>
 
 			<section class="section experience" id="experience" aria-labelledby="experience-title">
-				<header class="section__header">
-					<p class="section-label">Карьера</p>
-					<h2 id="experience-title"><span>Опыт</span> <strong>работы</strong></h2>
-				</header>
-
-				<div>
-					{jobs.map(({ organization, role, period, context, blocks }) => (
-						<article class="job">
-							<header class="job__header">
-								<h3>{organization}</h3>
-								<p class="job__period">{period}</p>
-								<p class="job__role">{role}</p>
-								{context && (
-									<p class="job__context">
-										{context.split(/\s+·\s+(?=\[)/).map((part, index) => (
-											<span>
-												{index > 0 && <span aria-hidden="true"> · </span>}
-												<ResumeText text={part} />
-											</span>
-										))}
-									</p>
-								)}
-							</header>
+				<h2 id="experience-title">Опыт <strong>работы</strong></h2>
+				{jobs.map(({ organization, role, period, context, blocks }) => (
+					<article class="job row">
+						<header class="job__header">
+							<h3>{organization}</h3>
+							<p class="job__period">{period}</p>
+							<p class="job__role">{role}</p>
+							{context && <JobContext text={context} />}
+						</header>
+						<div class="job__details">
 							{blocks.map((block: Block) => (
 								<div class="job__block">
 									{block.title && <h4>{block.title}</h4>}
-									{block.lead && <p class="job__description"><ResumeText text={block.lead} /></p>}
+									{block.lead && <p><ResumeText text={block.lead} /></p>}
 									<ul class="job__achievements">
 										{block.items.map((text) => <li><ResumeText text={text} /></li>)}
 									</ul>
 								</div>
 							))}
-						</article>
-					))}
-				</div>
+						</div>
+					</article>
+				))}
 			</section>
 
 			{track.project && (
-				<section class="section project" aria-labelledby="project-title">
-					<header class="section__header">
-						<p class="section-label">Портфолио</p>
-						<h2 id="project-title"><span>Проект</span> <strong>на React</strong></h2>
-					</header>
-					<div>
-						<p class="project__title">
-							{track.project.title.split(/\s+·\s+/).map((part, index) => (
-								<span>
-									{index > 0 && <span aria-hidden="true"> · </span>}
-									<ResumeText text={part} />
-								</span>
-							))}
-						</p>
-						<p class="job__description"><ResumeText text={track.project.full} /></p>
-					</div>
+				<section class="section" id="project" aria-labelledby="project-title">
+					<h2 id="project-title">Проект <strong>на React</strong></h2>
+					<article class="job row">
+						<header class="job__header">
+							<h3><ResumeText text={projectName} /></h3>
+							<JobContext text={projectDetails} />
+						</header>
+						<p class="job__details"><ResumeText text={track.project.full} /></p>
+					</article>
 				</section>
 			)}
 
-			<section class="section skills" aria-labelledby="skills-title">
-				<header class="section__header">
-					<p class="section-label">Компетенции</p>
-					<h2 id="skills-title">Навыки</h2>
-				</header>
-				<div>
-					{track.skills.map(({ title, items }) => (
-						<section class="skill-group">
-							<h3 class="skill-group__title">{title}</h3>
-							<ul class="skill-group__list">
-								{items.map((item) => <li>{item}</li>)}
-							</ul>
-						</section>
-					))}
-				</div>
+			<section class="section" id="skills" aria-labelledby="skills-title">
+				<h2 id="skills-title">Навыки</h2>
+				{track.skills.map(({ title, items }) => (
+					<section class="info row">
+						<h3>{title}</h3>
+						<p class="skills">{items.map((item) => item.replaceAll(' ', '\u00a0')).join(', ')}</p>
+					</section>
+				))}
 			</section>
 
-			<section class="section additional" aria-labelledby="additional-title">
-				<header class="section__header">
-					<p class="section-label">Дополнительно</p>
-					<h2 id="additional-title">О себе</h2>
-				</header>
-				<div class="additional__content">
-					<section>
-						<h3 class="additional__label">Образование</h3>
-						<p class="additional__name">{education.school}</p>
-						<p class="additional__description">{education.program}</p>
-						<p class="additional__meta">{education.status}</p>
-					</section>
-					<section>
-						<h3 class="additional__label">Языки</h3>
-						{languages.map((text) => <p class="additional__description">{text}</p>)}
-					</section>
-				</div>
+			<section class="section" id="about" aria-labelledby="about-title">
+				<h2 id="about-title">О себе</h2>
+				<section class="info row">
+					<h3>Образование</h3>
+					<div>
+						<p><strong>{education.school}</strong></p>
+						<p>{education.program}</p>
+						<p class="education__status">{education.status}</p>
+					</div>
+				</section>
+				<section class="info row">
+					<h3>Языки</h3>
+					<div>
+						{languages.map((text) => <p>{text}</p>)}
+					</div>
+				</section>
 			</section>
 		</main>
 
-		<footer class="footer">
+		<footer class="footer row">
 			<div>
-				<p class="section-label">Контакты</p>
 				<p class="footer__name">{name}</p>
-			</div>
-			<div>
-				<ul class="contacts">
-					{contacts.map(({ label, value, href }) => (
-						<li>
-							<span>{label}</span>
-							<a href={href}>{value}</a>
-						</li>
-					))}
-				</ul>
 				<a class="back-to-top" href="#top">К началу ↑</a>
 			</div>
+			<ul aria-label="Контакты">
+				{contacts.map(({ value, href }) => <li><a href={href}>{value}</a></li>)}
+			</ul>
 		</footer>
 		<script>
 			const themeStorageKey = 'resume-theme';
@@ -348,10 +325,8 @@ const jobs = [
 	}
 
 	.theme-toggle {
-		position: fixed;
-		z-index: 10;
-		top: clamp(1rem, 2vw, 1.5rem);
-		right: clamp(1rem, 2vw, 1.5rem);
+		grid-area: 1 / 2;
+		justify-self: end;
 		display: grid;
 		place-items: center;
 		width: 2.75rem;
@@ -407,106 +382,100 @@ const jobs = [
 		display: block;
 	}
 
-	main {
-		min-height: 100svh;
-		padding: 0 clamp(1.5rem, 5vw, 5rem);
+	main,
+	.footer {
+		width: min(89%, 71rem);
+		margin-inline: auto;
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: minmax(17rem, 0.87fr) minmax(0, 2fr);
+		column-gap: clamp(3rem, 7vw, 6.5rem);
+	}
+
+	h1, h2, h3, h4, p, ul, dl, dd {
+		margin: 0;
+	}
+
+	ul {
+		list-style: none;
+		padding: 0;
+	}
+
+	a {
+		color: var(--color-accent);
+		text-underline-offset: 0.23em;
+		text-decoration-thickness: 1px;
+	}
+
+	a:hover {
+		text-decoration-thickness: 2px;
 	}
 
 	.intro {
 		display: grid;
-		grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-		grid-template-rows: auto 1fr auto;
+		grid-template-rows: auto 1fr;
+		min-height: min(95svh, 54rem);
+	}
+
+	.masthead {
 		align-items: center;
-		gap: clamp(2.5rem, 6svh, 5rem) clamp(2.5rem, 6vw, 6rem);
-		width: min(100%, 76rem);
-		min-height: min(100svh, 62rem);
-		margin: 0 auto;
-		padding: 2rem 0 clamp(2rem, 5svh, 3.5rem);
-	}
-
-	.intro__byline,
-	.intro__footer {
-		display: flex;
-		grid-column: 1 / -1;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: 1rem;
-	}
-
-	.intro__byline {
-		padding-bottom: 1.5rem;
+		padding-block: clamp(1.25rem, 3svh, 2rem);
 		border-bottom: 1px solid var(--color-border);
 	}
 
-	.intro__byline p {
-		margin: 0;
+	.intro__body {
+		align-self: center;
+		grid-template-rows: auto 1fr;
+		padding-block: 3rem;
 	}
 
-	.intro__name {
-		font-size: clamp(1.25rem, 1.8vw, 1.625rem);
+	#name {
+		font-size: clamp(1.375rem, 2.06vw, 1.8rem);
+		line-height: 1.15;
 		letter-spacing: -0.02em;
 	}
 
-	.intro__content {
-		container-type: inline-size;
-	}
-
-	.intro__content .section-label {
-		font-size: clamp(0.75rem, 1.1vw, 0.94rem);
-	}
-
-	h1 {
-		margin: 0 0 clamp(1.5rem, 4svh, 2.5rem);
-		font-size: 11.2cqi;
-		font-weight: 400;
-		letter-spacing: -0.018em;
-		line-height: 1.04;
-	}
-
-	.intro__specialty--long {
-		font-size: 8.7cqi;
-	}
-
-	.intro__highlight {
-		max-width: 52ch;
-		margin: 0;
-		font-size: clamp(1.125rem, 1.67vw, 1.5rem);
-		line-height: 1.52;
+	.identity__location {
+		margin-top: 0.3rem;
+		color: var(--color-muted);
+		font-size: 0.925rem;
+		line-height: 1.45;
 		text-wrap: pretty;
 	}
 
-	.intro__highlight + .intro__highlight {
-		margin-top: 1rem;
+	.masthead nav {
+		grid-area: 1 / 2;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 clamp(1rem, 3vw, 3rem);
+		padding-right: 3.75rem;
 	}
 
-	.intro__footer {
-		align-items: center;
-		border-top: 1px solid var(--color-border);
-		padding-top: 1.5rem;
-	}
-
-	.intro__experience {
-		color: var(--color-accent);
-		font-weight: 600;
+	.masthead a {
+		padding-block: 0.65rem;
+		font-weight: 550;
+		color: inherit;
 		text-decoration: none;
 	}
 
-	.intro__experience:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.25em;
+	.masthead a:hover {
+		color: var(--color-accent);
 	}
 
 	.portrait {
 		position: relative;
 		isolation: isolate;
-		margin: 0 1rem 1rem 0;
+		width: calc(100% - 0.875rem);
+		margin-bottom: 0.875rem;
 	}
 
 	.portrait::after {
 		position: absolute;
 		z-index: -1;
-		right: -1rem;
-		bottom: -1rem;
+		right: -0.875rem;
+		bottom: -0.875rem;
 		width: 58%;
 		height: 58%;
 		background: var(--color-accent);
@@ -530,46 +499,116 @@ const jobs = [
 
 	.contacts {
 		display: grid;
-		grid-template-columns: repeat(3, auto);
-		gap: clamp(1.5rem, 5vw, 5rem);
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		align-content: start;
+		gap: 0.9rem;
+		padding-top: clamp(2rem, 3vw, 3rem);
 	}
 
 	.contacts li {
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-		min-width: 0;
+		display: grid;
+		grid-template-columns: min(32%, 6rem) 1fr;
+		align-items: baseline;
+		font-size: 0.9375rem;
 	}
 
 	.contacts span {
 		color: var(--color-muted);
-		font-size: 0.7rem;
-		font-weight: 700;
-		letter-spacing: 0.09em;
-		text-transform: uppercase;
 	}
 
-	.contacts a {
-		white-space: nowrap;
+	.contacts a, .footer li a {
+		width: fit-content;
 		color: inherit;
-		font-size: 0.9rem;
 		text-decoration: none;
 	}
 
-	.contacts a:hover,
-	.contacts a:focus-visible {
+	.contacts a:hover, .footer li a:hover {
 		color: var(--color-accent);
 		text-decoration: underline;
+	}
+
+	.intro__content {
+		grid-area: 1 / 2 / 3;
+		container-type: inline-size;
+	}
+
+	.intro__role {
+		color: var(--color-accent);
+		font-size: clamp(0.75rem, 1.05vw, 0.875rem);
+		font-weight: 700;
+		letter-spacing: 0.13em;
+		text-transform: uppercase;
+	}
+
+	h1 {
+		margin-top: clamp(1rem, 1.5vw, 1.5rem);
+		font-size: min(11.2cqi, 5.25rem);
+		font-weight: 400;
+		letter-spacing: -0.018em;
+		line-height: 1.04;
+	}
+
+	.intro__specialty--long {
+		font-size: min(8.8cqi, 4rem);
+	}
+
+	.intro__summary {
+		max-width: 46ch;
+		margin-top: clamp(1.375rem, 2.2vw, 2.25rem);
+		font-size: clamp(1.125rem, 1.6vw, 1.4rem);
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+
+	.highlights {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(1.5rem, 3vw, 2.5rem);
+		margin-block: clamp(1.75rem, 2.5vw, 2.25rem);
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--color-border);
+	}
+
+	.highlights dt {
+		font-size: clamp(2rem, 3vw, 2.875rem);
+		font-weight: 600;
+		line-height: 1.1;
+		letter-spacing: -0.025em;
+	}
+
+	.highlights dt:has(a) {
+		font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+		letter-spacing: -0.025em;
+		line-height: 1.25;
+	}
+
+	.highlights a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.highlights a::after {
+		content: " ↗";
+		color: var(--color-accent);
+		font-weight: 400;
+	}
+
+	.highlights a:hover {
+		color: var(--color-accent);
+	}
+
+	.highlights dd {
+		max-width: 32ch;
+		margin-top: 0.75rem;
+		color: var(--color-muted);
+		font-size: clamp(1rem, 1.18vw, 1.1rem);
+		line-height: 1.55;
+		text-wrap: pretty;
 	}
 
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.875rem;
-		margin-top: clamp(1.75rem, 4.5svh, 3rem);
 	}
 
 	.pdf-link {
@@ -620,351 +659,185 @@ const jobs = [
 		outline-offset: 4px;
 	}
 
-	.section,
-	.footer {
-		display: grid;
-		grid-template-columns: minmax(13rem, 0.55fr) minmax(0, 1.45fr);
-		gap: clamp(3rem, 8vw, 8rem);
-		width: min(100%, 76rem);
-		margin: 0 auto;
-		padding: clamp(5rem, 10vw, 9rem) 0;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.section__header {
-		position: sticky;
-		top: 2.5rem;
-		align-self: start;
-		container-type: inline-size;
-	}
-
-	.section-label {
-		margin: 0 0 1.25rem;
-		color: var(--color-accent);
-		font-size: 0.75rem;
-		font-weight: 750;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+	.section {
+		padding-top: clamp(3rem, 5vw, 4.5rem);
 	}
 
 	h2 {
-		margin: 0;
-		font-size: min(6vw, 24cqi, 5.5rem);
-		font-weight: 400;
-		letter-spacing: -0.035em;
-		line-height: 0.98;
-	}
-
-	h2 span,
-	h2 strong {
-		display: block;
-	}
-
-	h2 strong {
-		font-weight: 750;
-	}
-
-	.project h2 {
-		font-size: min(5.5vw, 22cqi, 5rem);
-	}
-
-	.section p:not(.section-label),
-	.job__achievements li {
-		text-wrap: pretty;
-	}
-
-	.intro__highlight a,
-	.section a {
-		color: var(--color-accent);
-		text-underline-offset: 0.23em;
-		text-decoration-thickness: 1px;
-	}
-
-	.intro__highlight a:hover,
-	.section a:hover {
-		text-decoration-thickness: 2px;
-	}
-
-	h3 {
-		margin: 0;
-		font-size: clamp(1.95rem, 3.2vw, 3rem);
-		font-weight: 700;
-		letter-spacing: -0.035em;
-		line-height: 1.1;
-		text-wrap: balance;
+		font-size: clamp(2.5rem, 4vw, 3.25rem);
+		font-weight: 500;
+		letter-spacing: -0.025em;
+		line-height: 1.05;
+		padding-bottom: clamp(1.5rem, 2.7vw, 2.25rem);
+		border-bottom: 1px solid currentColor;
 	}
 
 	.job {
-		padding-block: clamp(3.5rem, 6vw, 5rem);
+		align-items: start;
+		padding-block: clamp(2.75rem, 4.5vw, 4rem);
 	}
 
-	.job:first-child {
-		padding-top: 0;
-	}
-
-	.job + .job {
+	.job + .job, .info + .info {
 		border-top: 1px solid var(--color-border);
-	}
-
-	.job:last-child {
-		padding-bottom: 0;
 	}
 
 	.job__header {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		align-items: baseline;
-		column-gap: 1rem;
+		position: sticky;
+		top: 2rem;
 	}
 
-	.job__role,
-	.job__context {
-		grid-column: 1 / -1;
-	}
-
-	.job__role {
-		margin: 1rem 0 0;
-		font-size: 1.125rem;
-		line-height: 1.5;
-		font-weight: 650;
-	}
-
-	.job__context,
-	.job__period,
-	.intro__location {
-		margin: 0;
-		color: var(--color-muted);
-		font-size: 0.94rem;
-		line-height: 1.6;
-	}
-
-	.job__context {
-		margin-top: 0.375rem;
-	}
-
-	.job__context,
-	.project__title {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem 1.4rem;
-	}
-
-	.job__context > span:first-child,
-	.project__title > span:nth-child(-n+2) {
-		flex-basis: 100%;
-	}
-
-	.job__context [aria-hidden],
-	.project__title [aria-hidden] {
-		display: none;
-	}
-
-	.job__block {
-		max-width: 45rem;
-		margin-top: 2rem;
-	}
-
-	.job__block + .job__block {
-		margin-top: 3rem;
-	}
-
-	h4 {
-		margin: 0 0 1rem;
-		font-size: 1.35rem;
-		line-height: 1.4;
-		letter-spacing: -0.012em;
-	}
-
-	.job__description {
-		margin: 0 0 1.5rem;
-		font-size: clamp(1.125rem, 1.45vw, 1.25rem);
-		line-height: 1.65;
-	}
-
-	.job__achievements {
-		display: grid;
-		gap: 1.35rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.job__achievements li {
-		position: relative;
-		padding-left: 1.5rem;
-		font-size: 1.075rem;
-		line-height: 1.7;
-	}
-
-	.job__achievements li::before {
-		position: absolute;
-		top: 0.7em;
-		left: 0;
-		width: 0.37rem;
-		height: 0.37rem;
-		background: var(--color-accent);
-		content: "";
-	}
-
-	.project__title {
-		margin: 0 0 1.5rem;
-		font-size: 1rem;
-		line-height: 1.6;
-		color: var(--color-muted);
-	}
-
-	.project__title strong {
-		font-size: clamp(1.7rem, 2.5vw, 2.5rem);
-		color: var(--color-text);
-		letter-spacing: -0.025em;
-		line-height: 1.2;
-	}
-
-	.skill-group {
-		padding: clamp(2.5rem, 5vw, 4rem) 0;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.skill-group:first-child {
-		padding-top: 0;
-		border-top: 0;
-	}
-
-	.skill-group:last-child {
-		padding-bottom: 0;
-	}
-
-	.skill-group__title {
-		margin: 0 0 1.5rem;
-		color: var(--color-muted);
-		font-size: 0.75rem;
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		line-height: 1.3;
-		text-transform: uppercase;
-	}
-
-	.skill-group__list {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1.2rem 1.8rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.skill-group__list li {
-		padding-bottom: 0.3rem;
-		border-bottom: 2px solid var(--color-accent);
-		font-size: clamp(1.25rem, 2.3vw, 2rem);
-		font-weight: 650;
-		letter-spacing: -0.023em;
-		line-height: 1.15;
-	}
-
-	.additional__content {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: clamp(2rem, 5vw, 5rem);
-		min-width: 0;
-	}
-
-	.additional__content section {
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.additional__label,
-	.additional__description,
-	.additional__meta {
-		margin: 0;
-	}
-
-	.additional__label {
-		margin-bottom: 1.5rem;
-		color: var(--color-muted);
-		font-size: 0.75rem;
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-	}
-
-	.additional__name {
-		margin: 0;
-		font-weight: 700;
+	.job__header h3 {
+		font-size: clamp(1.875rem, 2.75vw, 2.375rem);
 		letter-spacing: -0.02em;
-		overflow-wrap: anywhere;
-		font-size: clamp(1.375rem, 2vw, 1.75rem);
-		line-height: 1.22;
-		text-wrap: balance;
+		line-height: 1.1;
 	}
 
-	.additional__description {
-		margin-top: 1.25rem;
-		font-size: 1.075rem;
-		line-height: 1.65;
-	}
-
-	.additional__meta {
-		margin-top: 0.55rem;
+	.job__period, .job__context, .education__status {
 		color: var(--color-muted);
 		font-size: 0.95rem;
 		line-height: 1.55;
 	}
 
+	.job__period, .job__context {
+		margin-top: 0.65rem;
+	}
+
+	.job__role {
+		margin-top: 1.6rem;
+		font-size: 1.075rem;
+		font-weight: 600;
+		line-height: 1.4;
+	}
+
+	.job__context p + p {
+		margin-top: 1rem;
+	}
+
+	.job__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+	}
+
+	.job__details {
+		font-size: clamp(1.125rem, 1.41vw, 1.25rem);
+		line-height: 1.6;
+		text-wrap: pretty;
+	}
+
+	.job__block + .job__block {
+		margin-top: clamp(2rem, 3vw, 3rem);
+	}
+
+	h4 {
+		margin-bottom: 0.9rem;
+		font-size: clamp(1.3rem, 1.7vw, 1.5rem);
+		letter-spacing: -0.01em;
+		line-height: 1.3;
+	}
+
+	.job__achievements {
+		display: grid;
+		color: color-mix(in srgb, var(--color-text) 80%, var(--color-muted));
+		gap: 1.15rem;
+		font-size: 1.0625rem;
+		line-height: 1.65;
+	}
+
+	p + .job__achievements {
+		margin-top: 1.35rem;
+	}
+
+	.job__achievements li {
+		position: relative;
+		padding-left: 1.3rem;
+	}
+
+	.job__achievements li::before {
+		position: absolute;
+		top: 0.67em;
+		left: 0;
+		width: 0.36rem;
+		height: 0.36rem;
+		background: var(--color-accent);
+		content: "";
+	}
+
+	.info {
+		align-items: baseline;
+		padding-block: 1.85rem;
+		font-size: 1.125rem;
+		line-height: 1.6;
+	}
+
+	.info h3 {
+		font-size: 1.25rem;
+		letter-spacing: -0.015em;
+	}
+
+	.skills {
+		font-size: 1.0625rem;
+		text-wrap: balance;
+	}
+
+	.info p + p {
+		margin-top: 0.35rem;
+	}
+
 	.footer {
-		width: min(calc(100% - clamp(3rem, 10vw, 10rem)), 76rem);
-		padding: clamp(3rem, 7vw, 6rem) 0;
+		margin-top: 5rem;
+		padding: 3rem 0 4rem;
+		border-top: 1px solid currentColor;
 	}
 
 	.footer__name {
-		margin: 0;
-		font-size: clamp(1.4rem, 2.3vw, 2rem);
 		font-weight: 700;
-		letter-spacing: -0.025em;
+		font-size: 1.25rem;
+		margin-bottom: 0.7rem;
 	}
 
-	.footer .contacts {
-		margin: 0 0 2rem;
-		padding: 0;
-		border: 0;
+	.footer ul {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 1rem 2rem;
 	}
 
-	@media screen and (max-width: 1380px) {
-		.theme-toggle {
-			position: absolute;
+	@media screen and (max-width: 860px) {
+		.row {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.75rem;
 		}
 
-		.intro__byline {
-			padding-right: 4rem;
-		}
-	}
-
-	@media screen and (max-width: 1120px) {
-		.contacts {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 1.25rem 1.75rem;
-		}
-
-		.additional__content {
-			grid-template-columns: 1fr;
-		}
-	}
-
-	@media screen and (max-width: 880px) {
 		.intro {
-			--intro-gap: clamp(1.25rem, 4svh, 2rem);
-			grid-template-columns: auto minmax(0, 1fr);
-			gap: var(--intro-gap) 1.5rem;
-			min-height: min(100svh, 52rem);
-			padding-top: 1.5rem;
+			min-height: auto;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-rows: auto;
+			align-items: center;
+			gap: 0 1.625rem;
+			padding-block: 1.5rem;
+		}
+
+		.masthead, .intro__body {
+			display: contents;
+		}
+
+		.identity {
+			grid-area: 1 / 2;
+		}
+
+		#name {
+			font-size: clamp(1.5rem, 4vw, 2rem);
+		}
+
+		.theme-toggle {
+			grid-area: 1 / 3;
 		}
 
 		.portrait {
 			grid-area: 1 / 1;
-			width: clamp(5rem, 16vw, 7rem);
-			margin: 0 0.5rem 0.5rem 0;
+			width: clamp(4rem, 14vw, 6rem);
+			margin: 0 0 0.5rem;
 		}
 
 		.portrait::after {
@@ -972,126 +845,172 @@ const jobs = [
 			bottom: -0.5rem;
 		}
 
-		.intro__byline {
-			grid-area: 1 / 2;
-			display: grid;
-			gap: 0.4rem;
-			border: 0;
-			padding-bottom: 0;
+		.masthead nav {
+			grid-area: 2 / 1 / auto / -1;
+			gap: 2.5rem;
+			padding: 0.65rem 0 0.5rem;
+			border-bottom: 1px solid var(--color-border);
 		}
 
-		.intro__name {
-			font-size: clamp(1.5rem, 4vw, 2rem);
-		}
-
-		.intro__content {
+		.intro__content, .contacts {
 			grid-column: 1 / -1;
-			padding-top: var(--intro-gap);
-			border-top: 1px solid var(--color-border);
+			grid-row: auto;
+			padding-top: 1.625rem;
 		}
 
-		.intro__footer {
-			flex-wrap: wrap;
-		}
-
-		.section,
-		.footer {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 3.5rem;
-		}
-
-		.section__header {
-			position: static;
-		}
-
-		h2,
-		.project h2 {
-			font-size: clamp(3rem, 13vw, 5.5rem);
-		}
-	}
-
-	@media screen and (max-width: 640px) {
-		.job__header {
-			grid-template-columns: 1fr;
-		}
-
-		.job__period {
-			margin-top: 0.75rem;
-		}
-
-		.job__role {
-			margin-top: 1.25rem;
-		}
-
-		.job__achievements li {
-			font-size: 1.025rem;
-			padding-left: 1.25rem;
-		}
-	}
-
-	@media screen and (max-width: 520px) {
-		.intro {
-			column-gap: 1rem;
-			padding-top: 1rem;
-		}
-
-		.portrait {
-			width: 17vw;
-		}
-
-		.intro__byline {
-			padding-right: 2.75rem;
-		}
-
-		.intro__name {
-			font-size: clamp(1rem, 5vw, 1.4rem);
-		}
-
-		.intro__location {
-			font-size: 0.83rem;
-			line-height: 1.4;
-			text-wrap: pretty;
-		}
-
-		.intro__highlight {
-			font-size: 1.0625rem;
-		}
-
-		.intro__footer {
-			gap: 2rem;
+		.highlights {
+			margin-block: 1.625rem;
+			padding-top: 1.5rem;
 		}
 
 		.contacts {
-			display: grid;
-			grid-template-columns: 1fr;
-			gap: 0.9rem;
+			margin-top: 1.625rem;
+			padding-top: 1.25rem;
+			border-top: 1px solid var(--color-border);
+			grid-template-columns: repeat(3, auto);
+			justify-content: space-between;
 		}
 
 		.contacts li {
-			display: grid;
-			grid-template-columns: min(24vw, 6.5rem) 1fr;
-			align-items: baseline;
-			column-gap: 0.75rem;
+			grid-template-columns: 1fr;
+			gap: 0.25rem;
 		}
 
-		.contacts a {
-			font-size: 0.96rem;
+		.job__header {
+			position: static;
+		}
+
+		.job__role {
+			margin-top: 1rem;
+		}
+
+		.job__context p + p {
+			margin-top: 0.45rem;
+		}
+
+		.info {
+			gap: 0.6rem;
+		}
+	}
+
+	@media screen and (max-width: 570px) {
+		.intro {
+			--intro-gap: clamp(0.875rem, 5svh - 1rem, 1.5rem);
+			padding-top: 1rem;
+			column-gap: clamp(1rem, 5vw, 1.5rem);
+		}
+
+		.masthead nav {
+			justify-content: space-between;
+			gap: 0.65rem;
+			padding-block: 0.6rem 0.25rem;
+			font-size: 0.9rem;
+		}
+
+		.masthead nav span {
+			display: none;
+		}
+
+		#name {
+			font-size: clamp(1rem, 5.2vw, 1.55rem);
+		}
+
+		.identity__location {
+			font-size: 0.8rem;
+			line-height: 1.4;
+		}
+
+		.portrait {
+			width: min(17vw, 5rem);
+		}
+
+		.intro__content {
+			padding-top: var(--intro-gap);
+		}
+
+		h1 {
+			margin-top: min(1rem, var(--intro-gap));
+		}
+
+		.intro__summary {
+			font-size: clamp(1rem, 4.4vw, 1.0625rem);
+			line-height: 1.45;
+			margin-top: min(1.25rem, var(--intro-gap));
+		}
+
+		.highlights {
+			grid-template-columns: 0.91fr 1.09fr;
+			gap: min(1.125rem, var(--intro-gap));
+			margin-block: var(--intro-gap);
+			padding-top: var(--intro-gap);
+		}
+
+		.highlights dt {
+			font-size: 6.45vw;
+		}
+
+		.highlights:has(a) {
+			grid-template-columns: 1fr;
+		}
+
+		.highlights:has(a) dd {
+			max-width: none;
+			margin-top: 0.25rem;
+		}
+
+		.highlights dd {
+			font-size: 0.9rem;
+			line-height: 1.45;
+			margin-top: 0.65rem;
 		}
 
 		.actions {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 0.625rem;
-			margin-top: var(--intro-gap);
 		}
 
 		.pdf-link {
 			padding-inline: 0.25rem;
 		}
 
-		.additional__content section:first-child {
-			border: 0;
-			padding: 0;
+		.contacts {
+			margin-top: var(--intro-gap);
+			grid-template-columns: 1fr;
+			gap: 0.8rem;
+		}
+
+		.contacts li {
+			grid-template-columns: 32% 1fr;
+			font-size: 0.95rem;
+		}
+
+		.section {
+			padding-top: 3.25rem;
+		}
+
+		h2 {
+			font-size: 2.125rem;
+		}
+
+		.job {
+			padding-block: 2.25rem;
+		}
+
+		.job__details, .info {
+			font-size: 1.0625rem;
+		}
+
+		.job__achievements, .skills {
+			font-size: 1rem;
+		}
+
+		.footer {
+			margin-top: 2.75rem;
+		}
+
+		.footer ul {
+			flex-direction: column;
 		}
 	}
 
@@ -1137,27 +1056,26 @@ const jobs = [
 			color-scheme: light;
 		}
 
-		.theme-toggle, .portrait, .actions, .footer, .section__header .section-label, .intro__experience { display: none }
-		main, .intro, .section { display: block; min-height: 0; padding: 6pt 0 }
-		.intro__byline, .intro__footer { padding: 0; border: 0 }
-		.intro__name { font-size: 22pt }
-		body, .job__description, .intro__highlight, .additional__description,
-		.job__achievements li, .skill-group__list li, .additional__meta,
-		.project__title { font-size: 10pt; line-height: 1.4 }
-		h1, .intro__specialty--long { margin: 0; font-size: 14pt }
-		h2 span, h2 strong { display: inline }
-		.section__header { position: static; margin-bottom: 5pt }
-		h2, .project h2 { font-size: 15pt }
-		h3, .project__title strong, .additional__name { font-size: 12pt }
-		.job__role, h4 { margin: 3pt 0; font-size: 11pt }
-		.job__period, .job__context, .intro__location, .contacts a { font-size: 9pt }
-		.skill-group__title, .additional__label, .intro__content .section-label { font-size: 8pt; margin-bottom: 4pt }
-		.job, .skill-group, .additional__content section { padding-block: 6pt }
-		.contacts, .job__block, .job__block + .job__block, .job__description,
-		.intro__highlight, .intro__highlight + .intro__highlight, .project__title, .additional__description { margin-block: 4pt; padding: 0; border: 0 }
-		.contacts, .skill-group__list, .job__achievements { gap: 4pt 10pt }
-		.skill-group__list li { border: none; padding: 0 }
+		.theme-toggle, .portrait, .actions, .footer, .masthead nav { display: none }
+		.masthead { display: block; padding: 0 0 4pt; margin: 0 }
+		main { width: auto }
+		.intro, .row { display: block; min-height: auto; padding-block: 6pt }
+		#name { font-size: 20pt }
+		.identity__location, .intro__role, .job__context, .job__period, .education__status { font-size: 9pt }
+		.intro__role, .job__context, .job__period, .job__role, .intro__summary,
+		.job__context p + p, .job__block, .job__block + .job__block, p + .job__achievements { margin: 4pt 0 }
+		.intro__summary, .highlights dd, .job__details, .job__achievements, .info, .job__role,
+		.contacts li { font-size: 10pt; line-height: 1.35 }
+		.highlights, .contacts { display: flex; flex-wrap: wrap; gap: 5pt 12pt; margin: 6pt 0; padding: 0; border: 0 }
+		.contacts li, .highlights div { display: block }
+		.contacts span { display: none }
+		.highlights dt, .highlights dt:has(a), h4, .info h3 { font-size: 11pt; margin: 0 }
+		.highlights dd { max-width: none; margin-top: 2pt }
+		.section { padding-top: 8pt }
+		h1, .intro__specialty--long, h2, .job__header h3 { margin: 0; padding-bottom: 2pt; font-size: 14pt }
+		.job__header { position: static }
+		.job__achievements { gap: 4pt }
 		.job__header, h2, h3, h4 { break-after: avoid }
-		.job__block, .skill-group, .additional__content, li { break-inside: avoid }
+		.job__block, .info, li { break-inside: avoid }
 	}
 </style>

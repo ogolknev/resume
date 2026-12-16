@@ -1,0 +1,19 @@
+---
+import ResumeText from './ResumeText.astro';
+
+interface Props {
+	text: string;
+}
+
+const [details, ...links] = Astro.props.text.split(/\s+·\s+(?=\[)/);
+const lines = details.split(/\s+·\s+/);
+---
+
+<div class="job__context">
+	{lines.map((text) => <p>{text}</p>)}
+	{links.length > 0 && (
+		<p class="job__links">
+			{links.map((text) => <ResumeText text={text} />)}
+		</p>
+	)}
+</div>
