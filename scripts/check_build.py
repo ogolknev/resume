@@ -56,16 +56,15 @@ def content(track, length):
     profile = DATA["profile"]
     name = f"{profile['firstName']} {profile['lastName']}"
     web = length == "web"
+    yield name
+    yield profile["role"]
+    yield track["specialty"]
     if web:
-        yield profile["role"]
-        yield name
-        yield track["summary"]
-        yield from track.get("introLinks", [])
+        for highlight in track["highlights"]:
+            yield highlight["title"]
+            yield highlight["text"]
         length = "full"
     else:
-        yield name
-        yield profile["role"]
-        yield track["specialty"]
         yield track["intro"]
     for key, job in DATA["positions"].items():
         yield job["organization"]
@@ -129,6 +128,8 @@ def check_page(track):
     source = html.read_text(encoding="utf-8")
     page = Page(source)
     assert f' · {track["specialty"]}</title>' in source, html
+    for highlight in track["highlights"]:
+        assert DATA["links"][highlight["link"]] in page.links, html
     assert page.downloads == [
         (BASE + filename, filename) for filename in (track["pdf"]["brief"], track["pdf"]["full"])
     ], path

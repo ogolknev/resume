@@ -24,6 +24,8 @@
     }
   ],
   "links": {
+    "donations": "#donations",
+    "search": "#search",
     "lms": "https://ogolknev.github.io/mini-lms/",
     "lmsRepo": "https://github.com/ogolknev/mini-lms",
     "access": "https://github.com/ogolknev/mini-lms/commit/9d15a681d50f2ac1c7976211f6400ef3beb49e53",
@@ -61,9 +63,17 @@
       "id": "react",
       "specialty": "React и TypeScript",
       "summary": "В **Яндексе** разрабатываю интерфейсы на React и TypeScript.",
-      "introLinks": [
-        "[@bem-react/core](pr)",
-        "[Учебная платформа](lms)"
+      "highlights": [
+        {
+          "title": "Яндекс Поиск",
+          "text": "Устранил ложное предупреждение React 19. Исправление вошло в **@bem-react/core 6.1.1**.",
+          "link": "pr"
+        },
+        {
+          "title": "Учебная платформа",
+          "text": "Самостоятельно разработал и запустил **LMS на Vue 3 и Strapi** для онлайн-школы.",
+          "link": "lms"
+        }
       ],
       "path": "",
       "pdf": {
@@ -181,6 +191,18 @@
       "id": "performance",
       "specialty": "Производительность и инфраструктура",
       "summary": "В **Яндексе** ускоряю загрузку страниц на React.",
+      "highlights": [
+        {
+          "title": "Яндекс",
+          "text": "Оптимизировал страницу пожертвований. Медианное время загрузки сократилось **с 1,29 до 1,02 с**.",
+          "link": "donations"
+        },
+        {
+          "title": "Яндекс Поиск",
+          "text": "Исправил **около 40 типов ошибок** React в монорепозитории из 11 проектов.",
+          "link": "search"
+        }
+      ],
       "path": "performance/",
       "pdf": {
         "brief": "nikita-ogolknev-performance-brief.pdf",
