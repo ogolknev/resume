@@ -12,14 +12,14 @@ BASE = "/resume/"
 
 
 class Page(HTMLParser):
-    def __init__(self, path):
+    def __init__(self, html):
         super().__init__()
         self.downloads = []
         self.links = []
         self.ids = set()
         self.text = []
         self.inside_main = False
-        self.feed(path.read_text(encoding="utf-8"))
+        self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -54,17 +54,18 @@ def visible(text):
 
 def content(track, length):
     profile = DATA["profile"]
-    yield f"{profile['firstName']} {profile['lastName']}"
-    yield profile["role"]
-    yield track["specialty"]
+    name = f"{profile['firstName']} {profile['lastName']}"
     web = length == "web"
     if web:
+        yield profile["role"]
+        yield name
         yield track["summary"]
-        for highlight in track["highlights"]:
-            yield highlight["title"]
-            yield highlight["text"]
+        yield from track.get("introLinks", [])
         length = "full"
     else:
+        yield name
+        yield profile["role"]
+        yield track["specialty"]
         yield track["intro"]
     for key, job in DATA["positions"].items():
         yield job["organization"]
@@ -125,7 +126,9 @@ def check_links(links, track, length, source):
 def check_page(track):
     path = track["path"]
     html = DIST / path / "index.html"
-    page = Page(html)
+    source = html.read_text(encoding="utf-8")
+    page = Page(source)
+    assert f' · {track["specialty"]}</title>' in source, html
     assert page.downloads == [
         (BASE + filename, filename) for filename in (track["pdf"]["brief"], track["pdf"]["full"])
     ], path
